@@ -15,6 +15,7 @@ public class MysteryBoxUI : ContentUIBehaviour
     [SerializeField] private Image UnlockTypeImage;
     [SerializeField] private Image LockIconImage;
     [SerializeField] private Image BoxSpriteImage;
+    [SerializeField] private Image BackgroundImage;
     [SerializeField] private GameObject LevelRequirementObject;
     [SerializeField] private GameObject PriceRequirementObject;
     [SerializeField] private TextMeshProUGUI LevelRequirementText;
@@ -23,6 +24,7 @@ public class MysteryBoxUI : ContentUIBehaviour
     [SerializeField] private Sprite[] UnlockTypeSprites;  //0 = coins, 1 = love, 2 = level
     [SerializeField] private Sprite[] OpenBoxTypeSprites;
     [SerializeField] private Sprite[] ClosedBoxTypeSprites;
+    [SerializeField] private Sprite[] BoxBackgroundSprites;
 
     private MysteryBoxPanelUI _mysteryBoxPanelUI;
     private MysteryBoxInfo _mysteryBoxInfo; // Data
@@ -70,6 +72,7 @@ public class MysteryBoxUI : ContentUIBehaviour
             BoxSpriteImage.sprite = ClosedBoxTypeSprites[(int)_mysteryBoxInfo.RarityEnum];
         }
 
+        BackgroundImage.sprite = BoxBackgroundSprites[(int)_mysteryBoxInfo.RarityEnum];
         BoxNameText.text = _mysteryBoxInfo.BoxName;
         _mysteryBoxPanelUI = FindAnyObjectByType<MysteryBoxPanelUI>();
     }

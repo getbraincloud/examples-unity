@@ -24,7 +24,7 @@ public class ParentShop : Shop
         var userInfo = BrainCloudManager.Instance.CurrentUserInfo;
         if (userInfo.FakeMoney > 0)
         {
-            FakeMoneyBalanceText.text = $"${BrainCloudManager.Instance.CurrentUserInfo.FakeMoney:#,#}";
+            FakeMoneyBalanceText.text = $"${userInfo.FakeMoney:#,#}";
         }
         else
         {

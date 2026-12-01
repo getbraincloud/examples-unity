@@ -136,7 +136,7 @@ namespace Gameframework
         public const string COIN_SPRITE_PATH = "RewardIcons/IconCoin_Gold";
         public const string LOVE_SPRITE_PATH = "RewardIcons/IconHeart";
         public const string BIT_BLING_SPRITE_PATH = "RewardIcons/BuddyBling";
-        public const string FAKE_MONEY_SPRITE_PATH = "RewardIcons/FakeMoneyStack";
+        public const string BUDDY_BUCKS_SPRITE_PATH = "RewardIcons/BuddyBucks";
         public const string LEVEL_SPRITE_PATH = "RewardIcons/IconStar";
         public const string DISABLE_BUTTON_SPRITE_PATH = "Buttons/ButtonWide1_Disabled";
         public const string ENABLE_BUTTON_SPRITE_PATH = "Buttons/ButtonWide1_Green";

@@ -26,6 +26,7 @@ public class ToyBench : MonoBehaviour
     [SerializeField] private Sprite UnavailableBenchSprite;
     [SerializeField] private Sprite CooldownSprite;
     [SerializeField] private Sprite ReadySprite;
+    [SerializeField] private GameObject GreyBackplate;
 
     private const float PICKUP_DEFAULT_TTL = 30.0f;
     private const float PICKUP_TTL_SAFETY_BUFFER = 2.5f;
@@ -92,6 +93,7 @@ public class ToyBench : MonoBehaviour
         _readyStatusImage.sprite = ReadySprite;
         _benchButton.interactable = true;
         AddToyButton.gameObject.SetActive(false);
+        GreyBackplate.SetActive(true);
         _toyBenchImage.sprite = AvailableBenchSprite;
     }
 
@@ -100,6 +102,7 @@ public class ToyBench : MonoBehaviour
         ReadyIcon.gameObject.SetActive(false);
         _benchButton.interactable = false;
         AddToyButton.gameObject.SetActive(true);
+        GreyBackplate.SetActive(false);
         _toyBenchImage.sprite = UnavailableBenchSprite;
     }
 

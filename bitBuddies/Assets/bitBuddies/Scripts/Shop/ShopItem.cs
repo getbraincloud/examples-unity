@@ -108,7 +108,7 @@ public class ShopItem : MonoBehaviour
             case CurrencyTypes.Gems:
                 return AssetLoader.LoadSprite(BitBuddiesConsts.GEM_SPRITE_PATH);
             case CurrencyTypes.FakeDollars:
-                return AssetLoader.LoadSprite(BitBuddiesConsts.FAKE_MONEY_SPRITE_PATH);
+                return AssetLoader.LoadSprite(BitBuddiesConsts.BUDDY_BUCKS_SPRITE_PATH);
             case CurrencyTypes.Love:
             case CurrencyTypes.Level:
                 return AssetLoader.LoadSprite(BitBuddiesConsts.LOVE_SPRITE_PATH);

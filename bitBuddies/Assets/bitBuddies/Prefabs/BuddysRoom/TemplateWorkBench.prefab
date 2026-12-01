@@ -209,6 +209,7 @@ MonoBehaviour:
   UnavailableBenchSprite: {fileID: 21300000, guid: 2e87056417019436db0107b9afc37ae2, type: 3}
   CooldownSprite: {fileID: 21300000, guid: 7205c968fb12c493381a509f94521dcd, type: 3}
   ReadySprite: {fileID: 3123732545743906555, guid: ca527aa6022804723a9ed0f534f8d533, type: 3}
+  GreyBackplate: {fileID: 5800108080578199669}
 --- !u!114 &4530800925604593211
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -996,7 +997,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &200252438415343069
 RectTransform:
   m_ObjectHideFlags: 0

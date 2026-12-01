@@ -80,7 +80,7 @@ public static class AssetLoader
         {
             CurrencyTypes.BuddyBling => Resources.Load<Sprite>(BitBuddiesConsts.BIT_BLING_SPRITE_PATH),
             CurrencyTypes.Gems => Resources.Load<Sprite>(BitBuddiesConsts.GEM_SPRITE_PATH),
-            CurrencyTypes.FakeDollars => Resources.Load<Sprite>(BitBuddiesConsts.FAKE_MONEY_SPRITE_PATH),
+            CurrencyTypes.FakeDollars => Resources.Load<Sprite>(BitBuddiesConsts.BUDDY_BUCKS_SPRITE_PATH),
             CurrencyTypes.Love => Resources.Load<Sprite>(BitBuddiesConsts.LOVE_SPRITE_PATH),
             CurrencyTypes.Level => Resources.Load<Sprite>(BitBuddiesConsts.LEVEL_SPRITE_PATH),
             _ => Resources.Load<Sprite>(BitBuddiesConsts.COIN_SPRITE_PATH),
