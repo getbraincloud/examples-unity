@@ -95,11 +95,9 @@ Finally, you may need to fill out any **Tasks** that are required under `Require
 
 ## brainCloud Configuration
 
-1. In the [brainCloud server portal](https://portal.braincloudservers.com/) for your app, navigate to `Design > Core App Info > Application IDs`
-2. Click **Configure Oculus**
-3. Fill out the following required fields:
-    - Oculus App ID
-    - Oculus App Secret 
+1. In the [brainCloud server portal](https://portal.braincloudservers.com/) for your app, navigate to `App > Design > Integrations > Platforms`
+2. Click the **Oculus** tab
+3. You will need to fill out the both the ID and Secret depending on if the app is intended for the Meta Horizon Store or is a Rift App. Read below for more info.
 
 <p align="center">
     <img  src="../_screenshots/_authOculus/BCConfig.png?raw=true">
@@ -146,7 +144,7 @@ brainCloud now supports [Meta Horizon Store's Add-ons](https://developers.meta.c
 
 Note: You can also create **Subscriptions** under `Monetization > Subscriptions`. The process is similiar to Add-ons and it is important to note down the **SKU**.
 
-3. When your Add-ons are published, you will need to configure the **Product** on brainCloud; navigate to `Design > Marketplace > Products`; from here you can add & configure your products on brainCloud and fill out the various details and awards
+3. When your Add-ons are published, you will need to configure the **Product** on brainCloud; navigate to `App > Design > Marketplace > Products`; from here you can add & configure your products on brainCloud and fill out the various details and awards
     - The idea is that you will want to create **Products** that correspond to the **Add-ons** on the Meta Horizon Store and brainCloud will manage the rewards those purchases will give to your users
 
 4. Once a product has been configured you will need to add the Meta Horizon Store for that product's **Price Points** platform; edit your product and click the **+** across from Price Points then click **Add Platform** and select **Meta Horizon**
@@ -167,13 +165,13 @@ If everything is configured properly (importantly, the **SKU** from the Meta Hor
 
 - Currently brainCloud **_ONLY_** supports Meta Horizon Store Monetization on Meta Horizion Store apps, NOT Rift apps. While you can still make use of Meta Horizon Add-ons for Rift apps you will have to come up with a client-side mechanism to track & award Add-on purchases for Rift apps.
 
-- By default, the brainCloud [VerifyPurchase](https://docs.braincloudservers.com/api/capi/appstore/verifypurchase) call will consume any `metaHorizon` **Consumables**. This can be changed to have the app itself consume after the VerifyPurchase call. You can set the [const bool CONSUME_ON_BRAINCLOUD_VERIFY](https://github.com/getbraincloud/examples-unity/blob/develop/AuthenticationOculus/Assets/App/Scripts/PurchaseHandler.cs#L12) in PurchaseHandler.cs to change this behaviour.
+- By default, the brainCloud [VerifyPurchase](https://docs.braincloudservers.com/api/capi/appstore/verifypurchase) call will consume any `metaHorizon` **Consumables**. This can be changed to have the app itself consume after the VerifyPurchase call. You can set the [const bool CONSUME_ON_BRAINCLOUD_VERIFY](./Assets/App/Scripts/PurchaseHandler.cs#L12) in PurchaseHandler.cs to change this behaviour.
 
 - The Json for the `metaHorizon` store doesn't need the `consumeOnVerify` boolean as it is an optional parameter. It is included in this example just to keep you aware of how consumables function in the brainCloud VerifyPurchase call.
 
-- **Durables** are comparable to **Non-consumables** on brainCloud; unfortunately, due to how Meta Horizon's Add-on purchases work, there isn't a reliable way to track if a user has redeemed a Durable Add-on other than checking for if they own it. For this example, we use a very simple [UserPurchases dictionary](https://github.com/getbraincloud/examples-unity/blob/develop/AuthenticationOculus/Assets/App/Scripts/PurchaseHandler.cs#L34) that is synced to brainCloud via [User Entities](https://docs.braincloudservers.com/api/capi/entity/) but we highly recommend you develop a much more robust inventory system for your user data.
+- **Durables** are comparable to **Non-consumables** on brainCloud; unfortunately, due to how Meta Horizon's Add-on purchases work, there isn't a reliable way to track if a user has redeemed a Durable Add-on other than checking for if they own it. For this example, we use a very simple [UserPurchases dictionary](./Assets/App/Scripts/PurchaseHandler.cs#L34) that is synced to brainCloud via [User Entities](https://docs.braincloudservers.com/api/capi/entity/) but we highly recommend you develop a much more robust inventory system for your user data.
 
-- While brainCloud supports **Subscription** purchases, you will need to track the subscription status yourself. This example uses the same [UserPurchases dictionary](https://github.com/getbraincloud/examples-unity/blob/develop/AuthenticationOculus/Assets/App/Scripts/PurchaseHandler.cs#L34) to track the user's subscriptions but only if they've purchased it; in it's current implementation it wouldn't be able to track if the subscription lapses.
+- While brainCloud supports **Subscription** purchases, you will need to track the subscription status yourself. This example uses the same [UserPurchases dictionary](./Assets/App/Scripts/PurchaseHandler.cs#L34) to track the user's subscriptions but only if they've purchased it; in it's current implementation it wouldn't be able to track if the subscription lapses.
 
 - In order to test purchases we recommend that you create a [Test user](https://developers.meta.com/horizon/resources/test-users/) and add them to your app's current Release Channel as a **Test User**. This way, you can test purchases without having to worry about spending actual money, which will happen if you use a real account!
 

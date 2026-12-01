@@ -44,8 +44,42 @@ public class JenkinsBuild
     public static void BuildAndroid()
     {
         var args = FindArgs();
-        string fullPathAndName = args.targetDir + args.appName;
-        BuildProject(EnabledScenes, fullPathAndName, BuildTargetGroup.Android, BuildTarget.Android, BuildOptions.None);
+        string fullPathAndName = args.targetDir + args.appName + (EditorUserBuildSettings.buildAppBundle ? ".aab" : ".apk");
+
+        // Signing info and extra architectures come from the environment and are only applied for this
+        // build, so no keystore path, password or emulator setting is saved in the project.
+        string keystore = System.Environment.GetEnvironmentVariable("ANDROID_KEYSTORE_PATH");
+        bool addX86_64 = System.Environment.GetEnvironmentVariable("ANDROID_ADD_X86_64") == "1";
+
+        bool prevUseCustom = PlayerSettings.Android.useCustomKeystore;
+        string prevKeystore = PlayerSettings.Android.keystoreName;
+        string prevAlias = PlayerSettings.Android.keyaliasName;
+        AndroidArchitecture prevArchitectures = PlayerSettings.Android.targetArchitectures;
+        try
+        {
+            if (!string.IsNullOrEmpty(keystore))
+            {
+                PlayerSettings.Android.useCustomKeystore = true;
+                PlayerSettings.Android.keystoreName = keystore;
+                PlayerSettings.Android.keystorePass = System.Environment.GetEnvironmentVariable("ANDROID_KEYSTORE_PASS");
+                PlayerSettings.Android.keyaliasName = System.Environment.GetEnvironmentVariable("ANDROID_KEYALIAS_NAME");
+                PlayerSettings.Android.keyaliasPass = System.Environment.GetEnvironmentVariable("ANDROID_KEYALIAS_PASS");
+            }
+            // x86_64 lets the APK run natively on desktop emulators instead of through ARM translation.
+            if (addX86_64)
+                PlayerSettings.Android.targetArchitectures = prevArchitectures | AndroidArchitecture.X86_64;
+            BuildProject(EnabledScenes, fullPathAndName, BuildTargetGroup.Android, BuildTarget.Android, BuildOptions.None);
+        }
+        finally
+        {
+            PlayerSettings.Android.useCustomKeystore = prevUseCustom;
+            PlayerSettings.Android.keystoreName = prevKeystore;
+            PlayerSettings.Android.keystorePass = string.Empty;
+            PlayerSettings.Android.keyaliasName = prevAlias;
+            PlayerSettings.Android.keyaliasPass = string.Empty;
+            PlayerSettings.Android.targetArchitectures = prevArchitectures;
+            AssetDatabase.SaveAssets();
+        }
     }
 
     // WIP, doesn't work on Mac but works fine in Windows..
