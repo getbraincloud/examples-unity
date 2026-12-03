@@ -38,7 +38,118 @@ public class BCManager : MonoBehaviour
         }
     }
 
-    public static string LOBBY_ID = "CursorParty_V3";
+    public const string LOBBY_TYPE = "CursorParty_V3";
+    public const string LOBBY_TYPE_JIP = "CursorParty_V3_JIP";
+    private const string JIP_KEY = "bcfn_joinInProgress";
+
+    // Main menu toggle: search and host join-in-progress lobbies
+    public bool JoinInProgress
+    {
+        get => PlayerPrefs.GetInt(JIP_KEY, 0) == 1;
+        set => PlayerPrefs.SetInt(JIP_KEY, value ? 1 : 0);
+    }
+
+    public static string LOBBY_ID => Instance.JoinInProgress ? LOBBY_TYPE_JIP : LOBBY_TYPE;
+
+    // Only join-in-progress lobbies get a PIN; others can't be joined once started
+    public bool IsJipLobby => !string.IsNullOrEmpty(CurrentLobbyId) && CurrentLobbyId.Contains(":" + LOBBY_TYPE_JIP + ":");
+
+    // A direct match exited or dropped is held for Resume; the SDK accepts a reconnect within 60s
+    public const float HELD_SEAT_SECONDS = 60f;
+    public string HeldLobbyId { get; private set; }
+    private Dictionary<string, object> _heldRoomReady;
+    private string _heldOwnerId;
+    private bool _resumingAsClient;
+    private float _heldUntil;
+
+    public float HeldSecondsLeft => HeldLobbyId == null ? 0f : Mathf.Max(0f, _heldUntil - Time.realtimeSinceStartup);
+    public bool HasHeldMatch => HeldLobbyId != null && HeldSecondsLeft > 0f;
+
+    private static bool IsDirectRoom(Dictionary<string, object> roomReady)
+    {
+        return roomReady != null && roomReady.TryGetValue("connectData", out object raw) &&
+            raw is Dictionary<string, object> connectData &&
+            connectData.TryGetValue("type", out object type) && type as string == "direct";
+    }
+
+    // A lobby type that disbands on start leaves no lobby to come back to; read from lobbyTypeDef.rules
+    private bool _lobbyDisbandsOnStart;
+
+    private void NoteLobbyType(Dictionary<string, object> lobby)
+    {
+        if (lobby != null && lobby.TryGetValue("lobbyTypeDef", out object rawDef) && rawDef is Dictionary<string, object> def &&
+            def.TryGetValue("rules", out object rawRules) && rawRules is Dictionary<string, object> rules &&
+            rules.TryGetValue("disbandOnStart", out object disband) && disband is bool disbandOnStart)
+        {
+            _lobbyDisbandsOnStart = disbandOnStart;
+        }
+    }
+
+    // Keeps the lobby seat (no LeaveLobby) so the direct match can be resumed. Not for a relay match,
+    // a lobby that's gone after the start, or when nobody else is left to come back to.
+    // Call before the transport shuts down, while it still knows who is connected.
+    public bool HoldDirectMatch()
+    {
+        if (string.IsNullOrEmpty(CurrentLobbyId) || !IsDirectRoom(RoomReady) || _lobbyDisbandsOnStart) return false;
+        BCFishNetTransport transport = FindObjectOfType<BCFishNetTransport>();
+        if (transport == null || transport.OtherPlayerCount == 0)
+        {
+            Debug.Log("[BCFishNet] Not holding the match: nobody else is in it");
+            return false;
+        }
+        ReleaseHeldMatch();
+        HeldLobbyId = CurrentLobbyId;
+        _heldRoomReady = RoomReady;
+        _heldOwnerId = LobbyOwnerId;
+        _heldUntil = Time.realtimeSinceStartup + HELD_SEAT_SECONDS;
+        Debug.Log($"[BCFishNet] Holding direct match {HeldLobbyId} for {HELD_SEAT_SECONDS}s");
+
+        CurrentLobbyId = "";
+        CurrentLobbyPin = "";
+        PlayerListItemManager.Instance.ClearAll();
+        ClearMembers();
+        return true;
+    }
+
+    public void ReleaseHeldMatch()
+    {
+        if (HeldLobbyId == null) return;
+        Debug.Log("[BCFishNet] Releasing held match " + HeldLobbyId);
+        bc.LobbyService.LeaveLobby(HeldLobbyId);
+        HeldLobbyId = null;
+        _heldRoomReady = null;
+    }
+
+    // Reconnects to the held direct match from its ROOM_READY
+    public void ResumeHeldMatch()
+    {
+        if (!HasHeldMatch) return;
+        Debug.Log("[BCFishNet] Resuming direct match " + HeldLobbyId);
+        CurrentLobbyId = HeldLobbyId;
+        RoomReady = _heldRoomReady;
+        // Ownership moved on if we were the host; the transport learns the new host on connect
+        LobbyOwnerId = _heldOwnerId == bc.Client.ProfileId ? string.Empty : _heldOwnerId;
+        _resumingAsClient = true;
+        HeldLobbyId = null;
+        _heldRoomReady = null;
+
+        SceneManager.sceneLoaded += OnGameSceneLoaded;
+        SceneManager.LoadScene("Game");
+    }
+
+    // Events from a held lobby must not drive the menu
+    public bool IsHeldLobbyEvent(string json)
+    {
+        if (HeldLobbyId == null) return false;
+        var response = JsonReader.Deserialize<Dictionary<string, object>>(json);
+        return response != null && response.TryGetValue("data", out object raw) && raw is Dictionary<string, object> data &&
+            data.TryGetValue("lobbyId", out object lobbyId) && lobbyId as string == HeldLobbyId;
+    }
+
+    private void OnApplicationQuit()
+    {
+        ReleaseHeldMatch();
+    }
     private BrainCloudWrapper _bc;
     public BrainCloudWrapper bc => _bc;
 
@@ -50,6 +161,8 @@ public class BCManager : MonoBehaviour
 
     public string RoomAddress;
     public ushort RoomPort;
+    // Last ROOM_READY; a direct one has no address or ports
+    public Dictionary<string, object> RoomReady;
 
     public string LobbyOwnerId;
 
@@ -63,8 +176,10 @@ public class BCManager : MonoBehaviour
     {
         // if we are the owner and the current lobby pin is about to expire
         // create another one for this lobby
+        if (HeldLobbyId != null && HeldSecondsLeft <= 0f) ReleaseHeldMatch();
+
         string currentLobbyPin = CurrentLobbyPin;
-        if (!isGeneratingPin && currentLobbyPin != "GENERATING" &&
+        if (!isGeneratingPin && IsJipLobby && currentLobbyPin != "GENERATING" &&
             LobbyOwnerId == bc.Client.ProfileId && !string.IsNullOrEmpty(CurrentLobbyId))
         {
             if (TimeUtils.GetCurrentTime() * 1000 > CurrentLobbyPinExpiresAt)
@@ -111,6 +226,8 @@ public class BCManager : MonoBehaviour
 
         _bc = gameObject.AddComponent<BrainCloudWrapper>();
         _bc.Init();
+        // Peer to peer when the lobby type allows it; no effect on WebGL
+        _bc.RelayService.EnableDirectConnect(true);
 
         Debug.Log("brainCloud client version: " + _bc.Client.BrainCloudClientVersion);
     }
@@ -212,6 +329,7 @@ public class BCManager : MonoBehaviour
             if (jsonData.ContainsKey("lobby"))
             {
                 lobbyData = jsonData["lobby"] as Dictionary<string, object>;
+                NoteLobbyType(lobbyData);
 
                 string ownerCxId = lobbyData["ownerCxId"] as string;
                 if (!string.IsNullOrEmpty(ownerCxId))
@@ -424,6 +542,9 @@ public class BCManager : MonoBehaviour
     {
         Debug.LogWarning($"RelayService Connection Failure - statusMessage: {statusCode} code: {reasonCode} error: {statusMessage}");
 
+        // A dropped direct match stays resumable from the main menu
+        if (SceneManager.GetActiveScene().name == "Game") HoldDirectMatch();
+
         PlayerListItemManager.Instance.ClearAll();
 
         SceneManager.LoadScene("Main");
@@ -509,6 +630,9 @@ public class BCManager : MonoBehaviour
 
     private LobbyParams CreateLobbyParams(Action<string> OnEntryId)
     {
+        // Looking for another lobby gives up the held seat
+        ReleaseHeldMatch();
+
         var algo = new Dictionary<string, object>
         {
             ["strategy"] = "ranged-absolute",
@@ -567,11 +691,14 @@ public class BCManager : MonoBehaviour
 
         BCFishNetTransport BCFishNet = FindObjectOfType<BCFishNetTransport>();
         BCFishNet.Config(_bc, RoomAddress, RelayPasscode, CurrentLobbyId, RoomPort, OnRelayFailure, OnLobbyEvent);
+        BCFishNet.SetRoomReady(RoomReady);
 
         if (BCFishNet != null)
         {
             Debug.Log("Found BCFishNetTransport");
-            bool isServer = LobbyOwnerId == bc.Client.ProfileId;
+            // A resumed player rejoins as a client; the relay moved ownership to a player who stayed
+            bool isServer = !_resumingAsClient && LobbyOwnerId == bc.Client.ProfileId;
+            _resumingAsClient = false;
 
             if (BCFishNet.GetConnectionState(isServer) == LocalConnectionState.Stopped)
             {

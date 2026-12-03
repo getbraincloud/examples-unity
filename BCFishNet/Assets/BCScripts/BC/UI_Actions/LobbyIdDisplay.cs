@@ -9,10 +9,17 @@ public class LobbyIdDisplay : MonoBehaviour
     void Start()
     {
         _lobbyIdText.text = "Lobby Name: " + BCManager.Instance.CurrentLobbyId;
-        _lobbyPinText.text = "Lobby Pin: " + BCManager.Instance.CurrentLobbyPin;
+        UpdatePin();
     }
     void Update()
     {
-        _lobbyPinText.text = "Lobby Pin: " + BCManager.Instance.CurrentLobbyPin;
+        UpdatePin();
+    }
+
+    // Non join-in-progress lobbies have no PIN
+    private void UpdatePin()
+    {
+        string pin = BCManager.Instance.CurrentLobbyPin;
+        _lobbyPinText.text = string.IsNullOrEmpty(pin) ? string.Empty : "Lobby Pin: " + pin;
     }
 }

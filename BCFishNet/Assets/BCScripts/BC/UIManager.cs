@@ -63,6 +63,7 @@ public class UIManager : MonoBehaviour
     }
 
     private State _curState = State.Login;
+
     // Start is called before the first frame update
     void Start()
     {
@@ -76,6 +77,7 @@ public class UIManager : MonoBehaviour
 
         //main menu
         _mainStatus.text = "Select an option to continue";
+        CreateMenuCards();
 
         if (BCManager.Instance.bc.Client.IsAuthenticated())
         {
@@ -127,12 +129,99 @@ public class UIManager : MonoBehaviour
     }
 
 
+    private GameObject _jipToggleRow;
+    private TMP_Text _quickJoinTitle, _quickJoinDescription;
+    private string _quickJoinTitleText, _quickJoinDescriptionText;
+
+    private void CreateMenuCards()
+    {
+        CreateJipToggle();
+
+        // Quick Join resumes a held direct match; keep its own text to restore
+        Transform title = _findCreateLobbyButton.transform.Find("LabelGroup");
+        Transform description = _findCreateLobbyButton.transform.Find("Quick Join Text");
+        _quickJoinTitle = title != null ? title.GetComponentInChildren<TMP_Text>(true) : null;
+        _quickJoinDescription = description != null ? description.GetComponentInChildren<TMP_Text>(true) : null;
+        _quickJoinTitleText = _quickJoinTitle != null ? _quickJoinTitle.text : null;
+        _quickJoinDescriptionText = _quickJoinDescription != null ? _quickJoinDescription.text : null;
+    }
+
+    // Checkbox row: lobby type for Quick Join, Find and Host
+    private void CreateJipToggle()
+    {
+        TMP_Text cardTitle = _findLobbyButton.transform.Find("LabelGroup").GetComponentInChildren<TMP_Text>(true);
+
+        _jipToggleRow = new GameObject("JoinInProgressToggle", typeof(RectTransform), typeof(LayoutElement));
+        // Right end of the main panel header line, outside the stacked cards
+        _jipToggleRow.transform.SetParent(_findLobbyButton.transform.parent.parent, false);
+        _jipToggleRow.GetComponent<LayoutElement>().ignoreLayout = true;
+        RectTransform rowRect = (RectTransform)_jipToggleRow.transform;
+        rowRect.anchorMin = rowRect.anchorMax = rowRect.pivot = new Vector2(1f, 1f);
+        rowRect.sizeDelta = new Vector2(90, 20);
+        rowRect.anchoredPosition = new Vector2(-75, -43);
+
+        // Box at the left, label filling the rest
+        GameObject box = new GameObject("Box", typeof(RectTransform), typeof(Image));
+        box.transform.SetParent(_jipToggleRow.transform, false);
+        RectTransform boxRect = (RectTransform)box.transform;
+        boxRect.anchorMin = boxRect.anchorMax = boxRect.pivot = new Vector2(0f, 0.5f);
+        boxRect.sizeDelta = new Vector2(14, 14);
+        boxRect.anchoredPosition = Vector2.zero;
+        Image boxImage = box.GetComponent<Image>();
+        boxImage.color = new Color(1f, 1f, 1f, 0.2f);
+
+        GameObject check = new GameObject("Check", typeof(RectTransform), typeof(Image));
+        check.transform.SetParent(box.transform, false);
+        RectTransform checkRect = (RectTransform)check.transform;
+        checkRect.anchorMin = Vector2.zero;
+        checkRect.anchorMax = Vector2.one;
+        checkRect.offsetMin = new Vector2(3, 3);
+        checkRect.offsetMax = new Vector2(-3, -3);
+        Image checkImage = check.GetComponent<Image>();
+        checkImage.color = cardTitle.color;
+
+        TMP_Text label = Instantiate(cardTitle, _jipToggleRow.transform);
+        label.name = "Label";
+        label.text = "Late join";
+        label.alignment = TextAlignmentOptions.MidlineLeft;
+        RectTransform labelRect = (RectTransform)label.transform;
+        labelRect.anchorMin = Vector2.zero;
+        labelRect.anchorMax = Vector2.one;
+        labelRect.pivot = new Vector2(0.5f, 0.5f);
+        labelRect.offsetMin = new Vector2(20, 0);
+        labelRect.offsetMax = Vector2.zero;
+
+        Toggle toggle = _jipToggleRow.AddComponent<Toggle>();
+        toggle.targetGraphic = boxImage;
+        toggle.graphic = checkImage;
+        toggle.isOn = BCManager.Instance.JoinInProgress;
+        toggle.onValueChanged.AddListener(isOn => BCManager.Instance.JoinInProgress = isOn);
+    }
+
+    private void UpdateMenuCards()
+    {
+        if (_jipToggleRow == null) return;
+        // Hidden with the other options while matchmaking
+        bool menuOptions = _curState == State.Main && _findLobbyButton.gameObject.activeSelf;
+        _jipToggleRow.SetActive(menuOptions);
+        bool resume = BCManager.Instance.HasHeldMatch;
+        if (_quickJoinTitle != null) _quickJoinTitle.text = resume ? "Resume Match" : _quickJoinTitleText;
+        if (_quickJoinDescription != null)
+        {
+            _quickJoinDescription.text = resume
+                ? $"Rejoin your previous direct match ({Mathf.CeilToInt(BCManager.Instance.HeldSecondsLeft)}s left)."
+                : _quickJoinDescriptionText;
+        }
+    }
+
     void Update()
     {
         if (Input.GetKeyDown(KeyCode.Tab))
         {
             SelectNextField();
         }
+
+        UpdateMenuCards();
 
 
         // when there is an active lobby
@@ -222,6 +311,12 @@ public class UIManager : MonoBehaviour
 
     public void OnQuickFind()
     {
+        if (BCManager.Instance.HasHeldMatch)
+        {
+            BCManager.Instance.ResumeHeldMatch();
+            return;
+        }
+
         _mainStatus.text = "Quick Finding lobby...";
         _loadingView.SetActive(true);
         _loadingStatusText.text = "Finding lobby...";
@@ -575,10 +670,18 @@ public class UIManager : MonoBehaviour
 
                             BCManager.Instance.bc.LobbyService.UpdateReady(BCManager.Instance.CurrentLobbyId, false, extra);
 
+                            BCManager.Instance.RoomReady = jsonData;
                             Dictionary<string, object> roomData = jsonData["connectData"] as Dictionary<string, object>;
-                            BCManager.Instance.RoomAddress = roomData["address"] as string;
-                            Dictionary<string, object> portsData = roomData["ports"] as Dictionary<string, object>;
-                            BCManager.Instance.RoomPort = (ushort)int.Parse(portsData["udp"].ToString());
+                            // The transport connects from RoomReady; direct and WSS-only rooms have no address/udp port
+                            if (roomData != null && roomData.TryGetValue("address", out object address))
+                            {
+                                BCManager.Instance.RoomAddress = address as string;
+                                if (roomData.TryGetValue("ports", out object rawPorts) && rawPorts is Dictionary<string, object> portsData &&
+                                    portsData.TryGetValue("udp", out object udp) && udp != null)
+                                {
+                                    BCManager.Instance.RoomPort = (ushort)Convert.ToInt32(udp);
+                                }
+                            }
 
                             //load game scene
                             UnityEngine.SceneManagement.SceneManager.sceneLoaded += BCManager.Instance.OnGameSceneLoaded;
@@ -755,7 +858,12 @@ public class UIManager : MonoBehaviour
         PlayerListItemManager.Instance.ClearAll();
 
         BCManager bcm = BCManager.Instance;
-        RTTCallback lobbyCallback = (json) => { bcm.OnLobbyEvent(json); OnLobbyEvent(json); };
+        RTTCallback lobbyCallback = (json) =>
+        {
+            if (bcm.IsHeldLobbyEvent(json)) return;
+            bcm.OnLobbyEvent(json);
+            OnLobbyEvent(json);
+        };
         bcm.bc.RTTService.RegisterRTTLobbyCallback(lobbyCallback);
 
         UpdateState(State.Main);

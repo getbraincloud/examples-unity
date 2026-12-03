@@ -110,6 +110,52 @@ namespace BCFishNet
         private string _currentLobbyId = string.Empty;
         public void SetRelayPasscode(string relayPasscode) => _relayPasscode = relayPasscode;
         public void SetCurrentLobbyId(string currentLobbyId) => _currentLobbyId = currentLobbyId;
+        private Dictionary<string, object> _roomReady;
+        public void SetRoomReady(Dictionary<string, object> roomReady) => _roomReady = roomReady;
+
+        // Direct is tried in the lobby; a relay ROOM_READY means it failed, so try WSS then WS
+        private static readonly bool[] RelayAttemptsSecure = { true, false };
+        private int _relayAttempt;
+        private bool _relayConnected;
+
+        // How the match connected: Direct, WSS or WS (empty until connected)
+        public string ConnectedVia { get; private set; } = string.Empty;
+
+        // Players in the match besides this one
+        public int OtherPlayerCount => _connectedClients.Count(netId => netId != localClientId);
+
+        private void ConnectFromRoomReady(SuccessCallback onSuccess)
+        {
+            bool secure = RelayAttemptsSecure[_relayAttempt];
+            _brainCloud.RelayService.ConnectFromRoomReady(RelayConnectionType.WEBSOCKET, secure, _roomReady,
+                (response, cbObject) =>
+                {
+                    _relayConnected = true;
+                    ConnectedVia = _brainCloud.RelayService.IsDirect ? "Direct" : secure ? "WSS" : "WS";
+                    Debug.Log("[BCFishNet] Relay connected via " + ConnectedVia);
+                    onSuccess(response, cbObject);
+                },
+                (status, reasonCode, error, cbObject) =>
+                {
+                    // Also fires for a drop after connecting; only fall back if we never connected
+                    if (!_relayConnected && _relayAttempt + 1 < RelayAttemptsSecure.Length)
+                    {
+                        Debug.LogWarning($"[BCFishNet] Relay {(secure ? "WSS" : "WS")} failed, trying next: {error}");
+                        _relayAttempt++;
+                        StartCoroutine(ConnectNextFrame(onSuccess));
+                        return;
+                    }
+                    ConnectedVia = string.Empty;
+                    relayFailureCallback?.Invoke(status, reasonCode, error, cbObject);
+                });
+        }
+
+        // Out of the SDK's failure callback before connecting again
+        private IEnumerator ConnectNextFrame(SuccessCallback onSuccess)
+        {
+            yield return null;
+            ConnectFromRoomReady(onSuccess);
+        }
         public override void SetServerBindAddress(string address, IPAddressType addressType) => _serverBindAddress = address;
         public override void SetPort(ushort port) => _port = port;
 
@@ -508,6 +554,15 @@ namespace BCFishNet
                 // connect as a client
                 HandleClientConnectionState(new ClientConnectionStateArgs(LocalConnectionState.Started, Index));
             };
+
+            if (_roomReady != null)
+            {
+                _relayAttempt = 0;
+                _relayConnected = false;
+                ConnectedVia = string.Empty;
+                ConnectFromRoomReady(successCallback);
+                return true;
+            }
 
             // pass this over
             _brainCloud.RelayService.Connect(RelayConnectionType.UDP, connectionOptions, successCallback, relayFailureCallback);

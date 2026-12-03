@@ -9,22 +9,25 @@ public class BackBehavior : MonoBehaviour
         var bcFishNetTransport = FindObjectOfType<BCFishNet.BCFishNetTransport>();
         if (bcFishNetTransport != null)
         {
+            // A direct match keeps its seat so the main menu can resume it; decided while the transport still knows who's connected
+            bool held = leaveLobby && BCManager.Instance.HoldDirectMatch();
+
             // Call OnDestroy or a custom shutdown if available
             // This will trigger the transport's shutdown logic
             bcFishNetTransport.Shutdown();
             Debug.Log("Closing down the scene");
 
-            if (leaveLobby) BCManager.Instance.LeaveCurrentLobby();
-            else
+            if (leaveLobby && !held) BCManager.Instance.LeaveCurrentLobby();
+            else if (!leaveLobby)
                 PlayerListItemManager.Instance.ClearAll();
         }
-        
+
         // Give time for disconnect to process
         Invoke("ToMainMenu", TimeUtils.DELAY);
     }
-    
+
     private void ToMainMenu()
     {
         SceneManager.LoadScene("Main");
     }
-}   
+}

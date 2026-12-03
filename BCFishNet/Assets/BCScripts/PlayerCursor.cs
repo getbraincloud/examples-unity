@@ -74,6 +74,7 @@ public class PlayerCursor : NetworkBehaviour
 
     private Vector2 _lastPaintPosition = Vector2.positiveInfinity;
     private readonly SyncVar<float> _splatScale = new SyncVar<float>(1f);
+
     void Update()
     {
         if (IsOwner && _enabled)
@@ -313,7 +314,7 @@ public class PlayerCursor : NetworkBehaviour
         }
     }
 
-    [ObserversRpc]
+    // Local: called from PlayerListItem.TestChange, which already runs on every client
     public void ChangeColor(Color color)
     {
         _cursorImage.color = color;
