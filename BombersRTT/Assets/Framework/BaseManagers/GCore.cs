@@ -60,6 +60,8 @@ namespace Gameframework
                 m_wrapper = go.AddComponent<BrainCloudWrapper>();
                 m_wrapper.WrapperName = "mainWrapper";
                 m_wrapper.InitWithApps();
+                // Peer to peer when the lobby type allows it; no effect on WebGL
+                m_wrapper.RelayService.EnableDirectConnect(true);
                 go.transform.SetParent(transform);
 #if UNITY_WEBGL
                 BrainCloudLobby.UseHttps = true;
