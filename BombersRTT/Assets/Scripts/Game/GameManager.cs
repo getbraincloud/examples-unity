@@ -115,6 +115,7 @@ namespace BrainCloudUNETExample.Game
             m_mapPresets = GameObject.Find("MapPresets").GetComponent<MapPresets>().m_presets;
             m_mapSizes = GameObject.Find("MapPresets").GetComponent<MapPresets>().m_mapSizes;
             m_resultsWindow = GameObject.Find("Results").GetComponent<CanvasGroup>();
+            m_connectionText = GameObject.Find("ConnectionType").GetComponent<TextMeshProUGUI>();
             m_resultsWindow.gameObject.SetActive(false);
 
             m_displayDialog = GameObject.Find("DisplayDialog");
@@ -131,7 +132,7 @@ namespace BrainCloudUNETExample.Game
 
             m_timeLeft = m_HUD.transform.GetChild(0).Find("TimeLeft").GetChild(0).GetComponent<TextMeshProUGUI>();
             m_respawnText = GameObject.Find("RespawnText").GetComponent<TextMeshProUGUI>();
-
+            
             m_respawnText.text = "";
 
             m_missionText = m_HUD.transform.Find("MissionText").gameObject;
@@ -562,6 +563,8 @@ namespace BrainCloudUNETExample.Game
             m_enemyWinText.SetActive(false);
             m_greenLogo.SetActive(false);
             m_redLogo.SetActive(false);
+            m_connectionText.text = string.IsNullOrEmpty(BombersNetworkManager.ConnectionLabel) ? "" :
+                                    "Connection: " + BombersNetworkManager.ConnectionLabel;
 
             updatePlayerDisplay();
         }
@@ -1971,6 +1974,7 @@ namespace BrainCloudUNETExample.Game
 
         private TextMeshProUGUI m_timeLeft;
         private TextMeshProUGUI m_respawnText;
+        private TextMeshProUGUI m_connectionText;
         private TextMeshProUGUI m_countDownText;
         private TextMeshProUGUI m_greenTeamScore;
         private TextMeshProUGUI m_redTeamScore;
