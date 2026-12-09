@@ -359,7 +359,7 @@ public class StateManager : MonoBehaviour
         }
     }
 
-    public void ReconnectToGame()
+    public void ShowMatchLoading()
     {
         foreach (GameState state in ListOfStates)
         {
@@ -369,7 +369,11 @@ public class StateManager : MonoBehaviour
         CurrentGameState = GameStates.Match;
         isLoading = true;
         LoadingGameState.ConnectStatesWithLoading(JOINING_MATCH_MESSAGE, false, GameStates.Match);
+    }
 
+    public void ReconnectToGame()
+    {
+        ShowMatchLoading();
         BrainCloudManager.Instance.ReconnectUserToLobby();
     }
 

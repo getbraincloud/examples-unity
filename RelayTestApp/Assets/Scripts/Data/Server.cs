@@ -17,22 +17,21 @@ public class Server
     public int GameliftPort = -1;
     public string Passcode;
     public string LobbyId;
+    public string RoomReadyJson;
 
-    public Server(Dictionary<string, object> serverJson)
+    public Server(Dictionary<string, object> serverJson, string roomReadyJson)
     {
-        var connectData = serverJson["connectData"] as Dictionary<string, object>;
-        var ports = connectData["ports"] as Dictionary<string, object>;
-
-        Host = connectData["address"] as string;
-        SecureUrl = connectData.ContainsKey("secureUrl") ? connectData["secureUrl"] as string : null;
-        TryGetPort(ports, "ws",       ref WsPort);
-        TryGetPort(ports, "tcp",      ref TcpPort);
-        TryGetPort(ports, "udp",      ref UdpPort);
-        TryGetPort(ports, "i3d",      ref i3dPort);
-        TryGetPort(ports, "gamelift", ref GameliftPort);
-
-        Passcode = serverJson["passcode"] as string;
-        LobbyId  = serverJson["lobbyId"]  as string;
+        RoomReadyJson = roomReadyJson;
+        LobbyId = serverJson.TryGetValue("lobbyId", out var lobbyId) ? lobbyId as string : null;
+        // A direct ROOM_READY names the lobby and has no relay address, ports or passcode.
+        if (!serverJson.TryGetValue("connectData", out var data) ||
+            !(data is Dictionary<string, object> connectData)) return;
+        if (connectData.TryGetValue("ports", out var portData) && portData is Dictionary<string, object> ports)
+        {
+            TryGetPort(ports, "i3d", ref i3dPort);
+            TryGetPort(ports, "gamelift", ref GameliftPort);
+        }
+        SecureUrl = connectData.TryGetValue("secureUrl", out var secureUrl) ? secureUrl as string : null;
     }
 
     public Server(Dictionary<string, object> serverJson, bool noServerSelected)
