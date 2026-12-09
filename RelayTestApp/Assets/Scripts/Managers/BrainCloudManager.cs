@@ -1177,7 +1177,12 @@ public class BrainCloudManager : MonoBehaviour
     public void ConnectRelay()
     {
         Server server = StateManager.Instance.CurrentServer;
-        if (server == null) return;
+        if (server == null)
+        {
+            LogErrorThenPopUpWindow(StatusCodes.FORBIDDEN, ReasonCodes.RS_CLIENT_ERROR,
+                "No room connection information is available.", "Failed to connect to server");
+            return;
+        }
 
         _presentWhileStarted = false;
         _lobbySearchStartTime = 0;
