@@ -153,20 +153,26 @@ namespace BrainCloudUNETExample
 
         private void SetupTesterSettings()
         {
-            List<string> items = new List<string>();
-            items.Clear();
-            items.Add("WEBSOCKET");
+            m_protocolOptions.Clear();
 #if !UNITY_WEBGL
-            items.Add("TCP");
-            items.Add("UDP");
+            m_protocolOptions.Add(RSProtocol.Direct);
 #endif
+            m_protocolOptions.Add(RSProtocol.WS);
+            m_protocolOptions.Add(RSProtocol.WSS);
+#if !UNITY_WEBGL
+            m_protocolOptions.Add(RSProtocol.TCP);
+            m_protocolOptions.Add(RSProtocol.UDP);
+#endif
+            List<string> items = new List<string>();
+            foreach (RSProtocol protocol in m_protocolOptions) items.Add(protocol.ToString());
             m_protocolDropdown.ClearOptions();
             m_protocolDropdown.AddOptions(items);
 
+            // Menu order is the reverse of the MSG_ENCODED values; see CompressionIndex
             items.Clear();
-            items.Add("Json string");
-            items.Add("KeyValuePair string");
-            items.Add("DataStream byte[]");
+            items.Add("DataStream");
+            items.Add("Compressed JSON");
+            items.Add("JSON string");
 
             // Only the host can change the compression settings
             m_compressionDropdown.interactable = (GCore.Wrapper.Client.ProfileId == BombersNetworkManager.LobbyInfo.OwnerProfileId);
@@ -174,13 +180,10 @@ namespace BrainCloudUNETExample
             m_compressionDropdown.ClearOptions();
             m_compressionDropdown.AddOptions(items);
 
-            m_protocolListSelection = GConfigManager.GetIntValue("RSConnectionType");
-#if UNITY_WEBGL
-            m_protocolDropdown.value = (int)RelayConnectionType.WEBSOCKET;
-#else
-            m_protocolDropdown.value = m_protocolListSelection;
-#endif
-            m_compressionDropdown.value = m_compressionListSelection;
+            m_protocolListSelection = BombersNetworkManager.DefaultProtocol;
+            m_protocolDropdown.value = m_protocolOptions.IndexOf(m_protocolListSelection);
+            BombersNetworkManager.ApplyProtocol(m_protocolListSelection);
+            m_compressionDropdown.value = CompressionIndex(m_compressionListSelection);
             m_lobbyGameOptionsTester.SetActive(GPlayerMgr.Instance.PlayerData.IsTester);
         }
 
@@ -424,18 +427,19 @@ namespace BrainCloudUNETExample
 
         public void OnSelectProtocol(TMP_Dropdown aOption)
         {
-            m_protocolListSelection = aOption.value;
+            m_protocolListSelection = m_protocolOptions[aOption.value];
+            BombersNetworkManager.ApplyProtocol(m_protocolListSelection);
         }
 
         public void OnSelectCompression(TMP_Dropdown aOption)
         {
-            m_compressionListSelection = aOption.value;
+            m_compressionListSelection = CompressionIndex(aOption.value);
 
             SendSignal("compression", (float)m_compressionListSelection);
             SetupOwnerLobbySettings();
         }
 
-        public int GetProtocol()
+        public RSProtocol GetProtocol()
         {
             return m_protocolListSelection;
         }
@@ -448,7 +452,13 @@ namespace BrainCloudUNETExample
         public void UpdateCompressionDropdown(int in_compression)
         {
             m_compressionListSelection = in_compression;
-            m_compressionDropdown.value = in_compression;
+            m_compressionDropdown.value = CompressionIndex(in_compression);
+        }
+
+        // Menu index <-> MSG_ENCODED (0 json, 1 key/value, 2 datastream); the mapping is its own inverse
+        private static int CompressionIndex(int in_value)
+        {
+            return 2 - in_value;
         }
 
         public void SelectLayoutOption(TMP_Dropdown aOption)
@@ -743,8 +753,9 @@ namespace BrainCloudUNETExample
         private int m_initialGameDurationListSelection = 0;
         private string m_initialGameName = "";
 
-        private int m_protocolListSelection = 0;
-        private int m_compressionListSelection = (int)BaseNetworkBehavior.MSG_ENCODED;
+        private RSProtocol m_protocolListSelection = BombersNetworkManager.DefaultProtocol;
+        private List<RSProtocol> m_protocolOptions = new List<RSProtocol>();
+        private int m_compressionListSelection = BombersNetworkManager.DefaultCompression;
         private bool m_initialized = false;
 
         private List<FriendsListItem> m_teamGreenListItem = null;

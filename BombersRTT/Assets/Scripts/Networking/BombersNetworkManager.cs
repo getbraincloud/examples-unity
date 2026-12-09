@@ -422,6 +422,11 @@ namespace BrainCloudUNETExample
 
                 case "ROOM_READY":
                     {
+                        // Every route connects from this event; direct has no ROOM_ASSIGNED, so read properties here
+                        m_roomReady = jsonData;
+                        if (IsDirectRoute(jsonData))
+                            GCore.Wrapper.GlobalAppService.ReadProperties(GConfigManager.Instance.OnReadBrainCloudProperties);
+
                         // deregister them all! we're going in game
                         CreateRoomServerMatch();
                     }
@@ -462,59 +467,8 @@ namespace BrainCloudUNETExample
             {
                 RoomServerInfo = new BCRoomServerInfo();
             }
-            Dictionary<string, object> connectData = (Dictionary<string, object>)jsonData["connectData"];
             RoomServerInfo.UserPassCode = (string)jsonData["passcode"];
             RoomServerInfo.LobbyId = (string)jsonData["lobbyId"];
-
-            if (connectData.ContainsKey("url")) RoomServerInfo.Url = (string)connectData["url"];
-            else if (connectData.ContainsKey("address")) RoomServerInfo.Url = (string)connectData["address"];
-
-            if (connectData.ContainsKey("wsPort")) RoomServerInfo.Port = (int)connectData["wsPort"];
-            else if (connectData.ContainsKey("ports"))
-            {
-                Dictionary<string, object> ports = (Dictionary<string, object>)connectData["ports"];
-
-#if !SMRJ_HACK2
-                int rsConnectionType = GetTesterProtocol();
-                SetTesterCompression();
-#else
-                int rsConnectionType = RS_CONNECTION_OVERRIDE;
-#endif
-
-#if UNITY_WEBGL
-                rsConnectionType = 0;
-#endif
-                switch (rsConnectionType)
-                {
-                    //web socket
-                    case 0:
-                        {
-                            if (!ports.ContainsKey("ws"))
-                            {
-                                RoomServerInfo.Port = (int)ports["gamelift"];
-                            }
-                            else
-                            {
-                                RoomServerInfo.Port = (int)ports["ws"];
-                            }
-                        }
-                        break;
-
-                    // TCP
-                    case 1:
-                        {
-                            RoomServerInfo.Port = (int)ports["tcp"];
-                        }
-                        break;
-                    // UDP
-                    case 2:
-                    default:
-                        {
-                            RoomServerInfo.Port = (int)ports["udp"];
-                        }
-                        break;
-                }
-            }
         }
 
         public void ReadLobbyInfo(Dictionary<string, object> lobbyData)
@@ -560,7 +514,7 @@ namespace BrainCloudUNETExample
         }
 
 #if SMRJ_HACK2
-        public static int RS_CONNECTION_OVERRIDE = 2;
+        public static RSProtocol RS_CONNECTION_OVERRIDE = RSProtocol.UDP;
 #endif
         public void ConnectToRoomServerService()
         {
@@ -568,27 +522,44 @@ namespace BrainCloudUNETExample
             GCore.Wrapper.RTTService.RegisterRTTLobbyCallback(Instance.LobbyCallback);
             GCore.Wrapper.Client.RelayService.RegisterSystemCallback(onSystemRecv);
             GCore.Wrapper.Client.RelayService.RegisterRelayCallback(onRelayRecv);
-            RelayConnectOptions connectionOptions = new RelayConnectOptions();
 #if !SMRJ_HACK2
-            int rsConnectionType = GetTesterProtocol();
+            RSProtocol rsConnectionType = GetTesterProtocol();
             SetTesterCompression();
 #else
-            int rsConnectionType = RS_CONNECTION_OVERRIDE;
+            RSProtocol rsConnectionType = RS_CONNECTION_OVERRIDE;
 #endif
-            connectionOptions.ssl = false;
-            connectionOptions.host = RoomServerInfo.Url;
-            connectionOptions.port = RoomServerInfo.Port;
-            connectionOptions.passcode = RoomServerInfo.UserPassCode;
-            connectionOptions.lobbyId = RoomServerInfo.LobbyId;
+            RelayConnectionType connectionType = rsConnectionType == RSProtocol.WS || rsConnectionType == RSProtocol.WSS ? RelayConnectionType.WEBSOCKET :
+                                               rsConnectionType == RSProtocol.TCP ? RelayConnectionType.TCP : RelayConnectionType.UDP;
 
-            RelayConnectionType connectionType = rsConnectionType == 0 ? RelayConnectionType.WEBSOCKET :
-                                               rsConnectionType == 1 ? RelayConnectionType.TCP : RelayConnectionType.UDP;
+            // WSS needs the server's secureUrl, only sent when the app enables secure relay
+            BrainCloudRelay relay = GCore.Wrapper.Client.RelayService;
+            bool useSsl = rsConnectionType == RSProtocol.WSS;
+            if (useSsl && !relay.TryGetConnectOptionsFromRoomReady(connectionType, true, m_roomReady, out _, out _, out _))
+            {
+                Debug.LogWarning("No secureUrl from server, falling back to ws");
+                useSsl = false;
+            }
 
-#if UNITY_WEBGL
-            connectionType = RelayConnectionType.WEBSOCKET;
-#endif
+            // The route the server picked (direct, or GameLift/i3D forcing ws) decides the actual transport
+            ConnectionLabel = "";
+            if (relay.TryGetConnectOptionsFromRoomReady(connectionType, useSsl, m_roomReady, out RelayConnectionType actualType, out RelayConnectOptions actualOptions, out _))
+                ConnectionLabel = actualType == RelayConnectionType.DIRECT ? "Direct" :
+                                  actualType == RelayConnectionType.WEBSOCKET ? (actualOptions.ssl ? "WSS" : "WS") :
+                                  actualType.ToString();
 
-            GCore.Wrapper.Client.RelayService.Connect(connectionType, connectionOptions, null, onRSConnectError);
+            relay.ConnectFromRoomReady(connectionType, useSsl, m_roomReady, null, onRSConnectError);
+        }
+
+        // Shown in the in-game Tab menu: Direct, WS, WSS, TCP or UDP
+        public static string ConnectionLabel { get; private set; } = "";
+
+        private Dictionary<string, object> m_roomReady;
+
+        private static bool IsDirectRoute(Dictionary<string, object> roomReady)
+        {
+            return roomReady != null && roomReady.TryGetValue("connectData", out object raw) &&
+                raw is Dictionary<string, object> connectData &&
+                connectData.TryGetValue("type", out object type) && type as string == "direct";
         }
 
         private void onRSConnectError(int status, int reasonCode, string message, object cbObject)
@@ -628,7 +599,14 @@ namespace BrainCloudUNETExample
             DestroyMatch();
         }
 
-        private int GetTesterProtocol()
+#if UNITY_WEBGL
+        public const RSProtocol DefaultProtocol = RSProtocol.WS;
+#else
+        public const RSProtocol DefaultProtocol = RSProtocol.Direct;
+#endif
+        public const int DefaultCompression = 2; // DataStream
+
+        private RSProtocol GetTesterProtocol()
         {
             if (GPlayerMgr.Instance.PlayerData.IsTester)
             {
@@ -638,21 +616,20 @@ namespace BrainCloudUNETExample
                     return baseState.GetProtocol();
                 }
             }
-            return GConfigManager.GetIntValue("RSConnectionType");
+            return DefaultProtocol;
         }
 
+        // Everyone uses the host's choice (synced by lobby signal), not just testers
         private void SetTesterCompression()
         {
-            if (GPlayerMgr.Instance.PlayerData.IsTester)
-            {
-                LobbySubState baseState = (LobbySubState)GStateManager.Instance.FindSubState(LobbySubState.STATE_NAME);
-                if (baseState)
-                {
-                    BaseNetworkBehavior.MSG_ENCODED = baseState.GetCompression();
-                    return;
-                }
-            }
-            BaseNetworkBehavior.MSG_ENCODED = 2;
+            LobbySubState baseState = (LobbySubState)GStateManager.Instance.FindSubState(LobbySubState.STATE_NAME);
+            BaseNetworkBehavior.MSG_ENCODED = baseState ? baseState.GetCompression() : DefaultCompression;
+        }
+
+        // Direct only offered when picked; switching it off withdraws this player, so the lobby uses the relay
+        public static void ApplyProtocol(RSProtocol in_protocol)
+        {
+            GCore.Wrapper.Client.RelayService.EnableDirectConnect(in_protocol == RSProtocol.Direct);
         }
 
         private Dictionary<string, object> readRSData(byte[] in_data)
@@ -1423,6 +1400,9 @@ namespace BrainCloudUNETExample
         public string Url;
         public int Port;
     }
+
+    // Order of the lobby protocol menu
+    public enum RSProtocol { Direct, WS, WSS, TCP, UDP }
 
     /// <summary>
     /// /////
