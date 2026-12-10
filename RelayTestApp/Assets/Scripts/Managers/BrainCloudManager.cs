@@ -41,6 +41,8 @@ public class BrainCloudManager : MonoBehaviour
 
     private static List<Color> colours = new List<Color>();
     private bool _noServerSelected;
+    private Dictionary<string, object> _directStatus;
+    private Vector2 _directStatusScroll;
 
     private Dictionary<string, int> _pingData = new Dictionary<string, int>();
 
@@ -141,6 +143,9 @@ public class BrainCloudManager : MonoBehaviour
         _bcWrapper.WrapperName = "RelayTestApp_" + tag;
         UnityEngine.Debug.Log("WrapperName: " + _bcWrapper.WrapperName);
         _bcWrapper.Init();
+        _bcWrapper.RelayService.EnableDirectConnect(true);
+        _bcWrapper.RelayService.EnableDirectStatus(true);
+        _bcWrapper.RelayService.RegisterSystemCallback(OnRelaySystemMessage);
     }
 
     public void OnEnable()
@@ -404,7 +409,6 @@ public class BrainCloudManager : MonoBehaviour
         StateManager.Instance.SessionPlayers.Clear();
         _bcWrapper.RTTService.DeregisterRTTLobbyCallback();
         _bcWrapper.RelayService.DeregisterRelayCallback();
-        _bcWrapper.RelayService.DeregisterSystemCallback();
         _bcWrapper.RTTService.DeregisterAllRTTCallbacks();
         _bcWrapper.RTTService.DisableRTT();
         _bcWrapper.Client.ResetCommunication();
@@ -421,7 +425,6 @@ public class BrainCloudManager : MonoBehaviour
 
         _dead = true;
         _bcWrapper.RelayService.DeregisterRelayCallback();
-        _bcWrapper.RelayService.DeregisterSystemCallback();
         StateManager.Instance.PopupMessageToMainMenu("Something went wrong with launching the server. Please try again.");
     }
     #endregion BC Callbacks
@@ -536,7 +539,6 @@ public class BrainCloudManager : MonoBehaviour
         CancelInvoke(nameof(BroadcastRelayPing));
         CancelInvoke(nameof(CheckMatchTimer));
         _bcWrapper.RelayService.DeregisterRelayCallback();
-        _bcWrapper.RelayService.DeregisterSystemCallback();
         _bcWrapper.RelayService.Disconnect();
 
         //_bcWrapper.RTTService.DeregisterAllRTTCallbacks();
@@ -1085,13 +1087,18 @@ public class BrainCloudManager : MonoBehaviour
                     _progressMessage = "Server starting...";
                     GameManager.Instance.UpdatePresentSinceStart();
                     Settings.SetPlayerPrefColor(GameManager.Instance.CurrentUserInfo.UserGameColor);
-                    if (!GameManager.Instance.IsLocalUserHost())
+                    // A server-started rematch may arrive while the host still sees the summary.
+                    if (StateManager.Instance.CurrentGameState == GameStates.MatchSummary)
+                    {
+                        StateManager.Instance.ShowMatchLoading();
+                    }
+                    else if (!GameManager.Instance.IsLocalUserHost())
                     {
                         StateManager.Instance.ButtonPressed_ChangeState(GameStates.Lobby);
                     }
                     break;
                 case "ROOM_READY":
-                    StateManager.Instance.CurrentServer = new Server(jsonData);
+                    StateManager.Instance.CurrentServer = new Server(jsonData, jsonResponse);
                     GameManager.Instance.UpdateMatchAndLobbyState();
                     GameManager.Instance.UpdateCursorList();
                     //Check to see if a user joined the lobby before the match started or after.
@@ -1169,6 +1176,14 @@ public class BrainCloudManager : MonoBehaviour
     // Connect to the Relay server and start the game
     public void ConnectRelay()
     {
+        Server server = StateManager.Instance.CurrentServer;
+        if (server == null)
+        {
+            LogErrorThenPopUpWindow(StatusCodes.FORBIDDEN, ReasonCodes.RS_CLIENT_ERROR,
+                "No room connection information is available.", "Failed to connect to server");
+            return;
+        }
+
         _presentWhileStarted = false;
         _lobbySearchStartTime = 0;
         _lobbyStatusStartTime = 0;
@@ -1182,8 +1197,24 @@ public class BrainCloudManager : MonoBehaviour
         _roundNumber++;
         InvokeRepeating(nameof(CheckMatchTimer), 0.25f, 0.25f);
 
+        if (!string.IsNullOrEmpty(server.RoomReadyJson))
+        {
+            // Single-port GameLift and i3D hosts use WS. Keep the example's WS fallback
+            // when a regular lobby does not offer secureUrl.
+            var preferred = StateManager.Instance.Protocol;
+            bool singlePortHost = server.GameliftPort != -1 || server.i3dPort != -1;
+            if (singlePortHost)
+                preferred = RelayConnectionType.WEBSOCKET;
+            bool secure = !singlePortHost && preferred == RelayConnectionType.WEBSOCKET &&
+                StateManager.Instance.UseSSL && !string.IsNullOrEmpty(server.SecureUrl);
+            _bcWrapper.RelayService.ConnectFromRoomReady(preferred, secure, server.RoomReadyJson,
+                null, (FailureCallback)OnConnectFailed + LogErrorThenPopUpWindow,
+                "Failed to connect to server");
+            return;
+        }
+
+        // NoRoomServer uses the separate CONNECT_INFO event instead of ROOM_READY.
         int port = 0;
-        Server server = StateManager.Instance.CurrentServer;
 
         // GameLift/i3D only expose one non-secure WebSocket port — force WEBSOCKET, no ssl.
         RelayConnectionType connectionType = StateManager.Instance.Protocol;
@@ -1258,7 +1289,6 @@ public class BrainCloudManager : MonoBehaviour
         CancelInvoke(nameof(BroadcastRelayPing));
         CancelInvoke(nameof(CheckMatchTimer));
         _bcWrapper.RelayService.DeregisterRelayCallback();
-        _bcWrapper.RelayService.DeregisterSystemCallback();
         _bcWrapper.RelayService.Disconnect();
         _bcWrapper.RTTService.DisableRTT();
         _bcWrapper.Client.ResetCommunication();
@@ -1269,7 +1299,6 @@ public class BrainCloudManager : MonoBehaviour
         CancelInvoke(nameof(BroadcastRelayPing));
         CancelInvoke(nameof(CheckMatchTimer));
         _bcWrapper.RelayService.DeregisterRelayCallback();
-        _bcWrapper.RelayService.DeregisterSystemCallback();
         _bcWrapper.RelayService.Disconnect();
     }
 
@@ -1309,9 +1338,54 @@ public class BrainCloudManager : MonoBehaviour
         StateManager.Instance.ChangeState(GameStates.SignIn);
     }
 
+    private static string StatusField(Dictionary<string, object> fields, string key)
+    {
+        return fields.TryGetValue(key, out var value) ? value?.ToString() ?? "" : "";
+    }
+
+    private void OnGUI()
+    {
+        var state = StateManager.Instance;
+        if (state == null || _bcWrapper == null || state.CurrentLobby == null ||
+            (state.CurrentGameState != GameStates.Lobby && state.CurrentGameState != GameStates.Match)) return;
+
+        var relay = _bcWrapper.RelayService;
+        bool connected = relay.IsConnected();
+        var status = _directStatus;
+        if (status != null && StatusField(status, "lobbyId") != state.CurrentLobby.LobbyID)
+            status = null;
+        if (!connected && status == null) return;
+
+        float width = Mathf.Min(340f, Screen.width - 16f);
+        float height = Mathf.Min(175f, Screen.height / 3f);
+        GUILayout.BeginArea(new Rect(Screen.width - width - 8f, Screen.height - height - 8f, width, height), GUI.skin.box);
+        if (connected) GUILayout.Label(relay.IsDirect ? "Transport: Direct" : "Transport: Relay");
+        if (status != null)
+        {
+            GUILayout.Label("Direct Connect: " + StatusField(status, "stage"));
+            _directStatusScroll = GUILayout.BeginScrollView(_directStatusScroll);
+            if (status.TryGetValue("peers", out var peers) && peers is System.Collections.IEnumerable entries)
+            {
+                foreach (var entry in entries)
+                {
+                    if (!(entry is Dictionary<string, object> peer)) continue;
+                    GUILayout.Label($"Peer {StatusField(peer, "netId")}: {StatusField(peer, "state")}  " +
+                        $"RTT {StatusField(peer, "rttMs")} ms  Silent {StatusField(peer, "silentMs")} ms");
+                }
+            }
+            GUILayout.EndScrollView();
+        }
+        GUILayout.EndArea();
+    }
+
     void OnRelaySystemMessage(string jsonResponse)
     {
         var json = JsonReader.Deserialize<Dictionary<string, object>>(jsonResponse);
+        if (json["op"] as string == "DIRECT_STATUS")
+        {
+            _directStatus = json;
+            return;
+        }
         if (json["op"] as string == "DISCONNECT")
         {
             if (json.ContainsKey("cxId"))
@@ -1360,6 +1434,7 @@ public class BrainCloudManager : MonoBehaviour
         else if (json["op"] as string == "END_MATCH")
         {
             StateManager.Instance.isReady = false;
+            StateManager.Instance.LocalWantsRematch = false;
             GameManager.Instance.CurrentUserInfo.PresentSinceStart = false;
 
             // Straight to Match Summary, not the plain lobby — matches every other client.
