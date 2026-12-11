@@ -8,8 +8,10 @@ using UnityEngine.UI;
 
 public class LoginHandler : MonoBehaviour
 {
+    private const string PLAYERPREF_USE_ORGSCOPEDID = "PLAYERPREF_USE_ORGSCOPEDID";
     public static string MetaUserID { get; private set; }
 
+    [Header("Main")]
     [SerializeField] private CanvasGroup MainCanvas = null;
     [SerializeField] private TMP_Text ErrorMessage = null;
 
@@ -17,8 +19,9 @@ public class LoginHandler : MonoBehaviour
     [SerializeField] private GameObject LogInContent = null;
     [SerializeField] private TMP_Text VersionLabel = null;
     [SerializeField] private Button LogInButton = null;
+    [SerializeField] private Toggle UseOrgScopedIDToggle = null;
 
-    [Header("Log In Content")]
+    [Header("Info Content")]
     [SerializeField] private GameObject InfoContent = null;
     [SerializeField] private TMP_Text AppIDLabel = null;
     [SerializeField] private TMP_Text ProfileIDLabel = null;
@@ -70,6 +73,7 @@ public class LoginHandler : MonoBehaviour
                     }
                     else
                     {
+                        UseOrgScopedIDToggle.isOn = PlayerPrefs.GetInt(PLAYERPREF_USE_ORGSCOPEDID) != 0;
                         LogInContent.SetActive(true);
                         MainCanvas.interactable = true;
                     }
@@ -109,7 +113,8 @@ public class LoginHandler : MonoBehaviour
 
         // Next we get the user's ID...
         bool isSuccess = false;
-        string userID = string.Empty;
+        ulong userID = 0;
+        ulong orgScopedID = 0;
 
         Users.GetLoggedInUser().OnComplete((msg) =>
         {
@@ -126,14 +131,45 @@ public class LoginHandler : MonoBehaviour
             {
                 Debug.Log($"User ID: {msg.Data.ID}");
 
-                userID = msg.Data.ID.ToString();
+                userID = msg.Data.ID;
                 isSuccess = true;
             }
         });
 
         yield return new WaitUntil(() => isSuccess);
 
-        // And nonce from the user proof
+        // If we want to log in using the OrgScopedID then we get the ID here
+        if (UseOrgScopedIDToggle.isOn)
+        {
+            isSuccess = false;
+
+            Users.GetOrgScopedID(userID).OnComplete((msg) =>
+            {
+                if (msg.IsError)
+                {
+                    DisplayError("Users.GetOrgScopedID Error:");
+                    DisplayError(msg.GetError().Message);
+                }
+                else if (msg.Data.ID <= 0 || msg.Data.ID.ToString().Length <= 1)
+                {
+                    DisplayError($"OrgScopedID is not valid! Has the app been set up properly on Meta Horizon Developer?\nOrgScopedID: {msg.Data.ID}");
+                }
+                else
+                {
+                    Debug.Log($"OrgScopedID: {msg.Data.ID}");
+
+                    orgScopedID = msg.Data.ID;
+                    PlayerPrefs.SetInt(PLAYERPREF_USE_ORGSCOPEDID, 1); // This sets it to "true" so it remembers it was last used
+                    isSuccess = true;
+                }
+            });
+        }
+        else
+        {
+            PlayerPrefs.SetInt(PLAYERPREF_USE_ORGSCOPEDID, 0); // Since it wasn't used this will set it to "false" to remember for next time
+        }
+
+        // And get the nonce from the user proof
         isSuccess = false;
         string nonce = string.Empty;
 
@@ -156,7 +192,7 @@ public class LoginHandler : MonoBehaviour
         yield return new WaitUntil(() => isSuccess);
 
         // Then we authenticate with the ID and nonce
-        BC.AuthenticateOculus(userID,
+        BC.AuthenticateOculus(UseOrgScopedIDToggle.isOn && orgScopedID != 0 ? orgScopedID.ToString() : userID.ToString(),
                               nonce,
                               true,
                               OnAuthenticateSuccess,
@@ -170,7 +206,7 @@ public class LoginHandler : MonoBehaviour
         yield return new WaitForFixedUpdate();
 
         // We'll store the User ID here for verifying purchases
-        MetaUserID = userID;
+        MetaUserID = userID.ToString(); // Note: Even if Option_LogInViaOrgScopedID is true, only the app's User ID can be used to validate purchases
 
         // Finally let's update the info after authentication
         AppIDLabel.text = $"BC App: {BC.Client.AppId}";
