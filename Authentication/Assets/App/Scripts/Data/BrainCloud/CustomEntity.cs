@@ -26,6 +26,7 @@ public struct CustomEntity : IJSON
 
     #endregion
 
+#pragma warning disable UAC1001
     [JsonName(PROPERTY_VERSION)]      public int version;
     [JsonName(PROPERTY_OWNER_ID)]     public string ownerId;
     [JsonName(PROPERTY_ENTITY_ID)]    public string entityId;
@@ -36,6 +37,7 @@ public struct CustomEntity : IJSON
     [JsonName(PROPERTY_EXPIRES_AT)]   public DateTime expiresAt;
     [JsonName(PROPERTY_ACL)]          public ACL acl;
     [JsonName(PROPERTY_DATA)]         public IJSON data;
+#pragma warning restore UAC1001
 
     public bool IsOwned => ownerId == UserHandler.ProfileID;
 

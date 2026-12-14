@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
@@ -41,9 +42,15 @@ public class UINavigation : MonoBehaviour, ISelectHandler
 
     private void Update()
     {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null)
+        {
+            return;
+        }
+
         bool hasSelectedGameObject = eventSystem.currentSelectedGameObject != null;
-        bool getNext = Input.GetKeyDown(KeyCode.Tab);
-        bool getPrev = (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) && getNext;
+        bool getNext = keyboard.tabKey.wasPressedThisFrame;
+        bool getPrev = keyboard.shiftKey.isPressed && getNext;
 
         if (hasSelectedGameObject &&
             eventSystem.currentSelectedGameObject.GetComponent<Selectable>() is Selectable current &&
@@ -52,8 +59,8 @@ public class UINavigation : MonoBehaviour, ISelectHandler
             SetSelectedGameObject(getPrev ? GetPreviousUIElement() : getNext ? GetNextUIElement() : null);
         }
         else if (!hasSelectedGameObject && selectedIndex >= 0 && (getNext || getPrev ||
-                 Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow) ||
-                 Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.RightArrow)))
+                 keyboard.upArrowKey.wasPressedThisFrame || keyboard.downArrowKey.wasPressedThisFrame ||
+                 keyboard.leftArrowKey.wasPressedThisFrame || keyboard.rightArrowKey.wasPressedThisFrame))
         {
             selectedIndex--;
             selectedIndex = selectedIndex < 0 ? maxIndex - 1 : selectedIndex;
