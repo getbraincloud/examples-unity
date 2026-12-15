@@ -16,16 +16,20 @@ public class ModalUI : ContentUIBehaviour
 
     private Action _onYesClicked, _onNoClicked;
 
-    void Start()
+    protected override void Start()
     {
+        base.Start();
+
         _yesButton.onClick.AddListener(OnYesClicked);
         _noButton.onClick.AddListener(OnNoClicked);
     }
 
-    private void OnDestroy()
+    protected override void OnDestroy()
     {
         _yesButton.onClick.RemoveListener(OnYesClicked);
         _noButton.onClick.RemoveListener(OnNoClicked);
+
+        base.OnDestroy();
     }
 
     //noText string can be empty to only show one button

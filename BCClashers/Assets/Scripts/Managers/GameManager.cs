@@ -73,6 +73,11 @@ public class GameManager : MonoBehaviour
         set => _invaderTroopCount = value;
     }
     
+    // Troop IDs are negative (-2, -3, ...) so playback can tell them apart from
+    // structures (0..n) and "no target" (-1). Unique for the whole app session.
+    private int _nextTroopID = -2;
+    public int GetNextTroopID() => _nextTroopID--;
+
     private List<int> _invaderIDs = new List<int>();
 
     public List<int> InvaderIDs
