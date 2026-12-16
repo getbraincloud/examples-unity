@@ -1,4 +1,5 @@
 using UnityEngine;
+using Key = UnityEngine.InputSystem.Key;
 using System.Collections;
 using System.Collections.Generic;
 using System;
@@ -180,7 +181,7 @@ namespace BrainCloudUNETExample
         public void Update()
         {
 #if UNITY_EDITOR || UNITY_STANDALONE
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (GameInput.GetKeyDown(Key.Escape))
             {
                 QuitMenu.SetActive(true);
             }
@@ -256,7 +257,7 @@ namespace BrainCloudUNETExample
 
         private void OnEndEditHelper()
         {
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+            if (GameInput.GetKeyDown(Key.Enter) || GameInput.GetKeyDown(Key.NumpadEnter))
                 GlobalChatEntered();
         }
 

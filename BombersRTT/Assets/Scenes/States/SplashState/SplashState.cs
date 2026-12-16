@@ -23,10 +23,9 @@ namespace BrainCloudUNETExample
             StartCoroutine(StartUpMgrs());
             base.Start();
 
-            // This is set because there are issues pressing multiple buttons at once.
-            // If multitouch is turned back on, we run into the issue of multiple buttons 
-            // being pressed at once softlocking the game or other unexpected behaviour [NP]
-            Input.multiTouchEnabled = false;
+            // Multitouch used to be disabled here (Input.multiTouchEnabled = false) because pressing
+            // multiple buttons at once could softlock the game [NP]. With the Input System, set
+            // Pointer Behavior to "Single Unified Pointer" on each InputSystemUIInputModule instead.
         }
         #endregion
 

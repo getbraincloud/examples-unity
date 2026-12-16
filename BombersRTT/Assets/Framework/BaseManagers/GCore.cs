@@ -1,4 +1,5 @@
 using UnityEngine;
+using Key = UnityEngine.InputSystem.Key;
 using System.Collections;
 using System.Collections.Generic;
 using BrainCloud;
@@ -26,7 +27,7 @@ namespace Gameframework
 #if UNITY_ANDROID
         public void Update()
         {
-            if (Input.GetKeyUp(KeyCode.Escape))
+            if (GameInput.GetKeyUp(Key.Escape))
             {
                 if (GStateManager.Instance.IsLoadingState ||
                     GStateManager.Instance.IsLoadingSubState ||
