@@ -94,7 +94,8 @@ namespace BCFishNet
         #endregion
 
         #region Setup Functions.
-        private void CreateChannelData() => _mtus = new int[4] { 1020, 1020, 1020, 1020 };
+        // Send() appends a channel byte and the relay packet is capped at MTU, so FishNet's payload must fit in MTU - 1.
+        private void CreateChannelData() => _mtus = new int[4] { MTU - 1, MTU - 1, MTU - 1, MTU - 1 };
 
         public bool IsNetworkAccessAvailable() => _brainCloud != null && _brainCloud.Client.IsAuthenticated();
         #endregion
@@ -481,20 +482,20 @@ namespace BCFishNet
             }
         }
 
-        const bool ORDERED_BIT = false;
         void Send(int recipientId, ArraySegment<byte> segment, byte channelId)
         {
             int newSize = Math.Min(segment.Count + 1, MTU);
             byte[] data = segment.Array.Skip(segment.Offset).Take(newSize).ToArray();
 
             data[newSize - 1] = channelId;
-            bool isReliable = channelId == 0 ? false : true;
+            // FishNet's Reliable channel (0) is ordered reliable; Unreliable (1) is neither.
+            bool isReliable = channelId == (byte)Channel.Reliable;
 
             _brainCloud.RelayService.Send(
                 in_data: data,
                 to_netId: (ulong)recipientId,
                 in_reliable: isReliable,
-                in_ordered: ORDERED_BIT,
+                in_ordered: isReliable,
                 in_channel: 0
             );
         }
@@ -505,13 +506,14 @@ namespace BCFishNet
             byte[] data = segment.Array.Skip(segment.Offset).Take(newSize).ToArray();
 
             data[newSize - 1] = channelId;
-            bool isReliable = channelId == 0 ? false : true;
+            // FishNet's Reliable channel (0) is ordered reliable; Unreliable (1) is neither.
+            bool isReliable = channelId == (byte)Channel.Reliable;
 
             // Broadcast the message to all clients
             _brainCloud.RelayService.SendToAll(
                 data,               // The message data as a byte array
                 isReliable,         // Reliable transmission
-                ORDERED_BIT,        // Ordered delivery
+                isReliable,         // Ordered delivery
                 0                   // Channel (0-3); use 0 for high priority
             );
         }

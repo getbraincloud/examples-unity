@@ -5,6 +5,7 @@ using FishNet.Object.Synchronizing;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 
@@ -79,10 +80,15 @@ public class PlayerCursor : NetworkBehaviour
     {
         if (IsOwner && _enabled)
         {
+            // Mouse, pen or touch (the old mouse calls also followed touches)
+            Pointer inputPointer = Pointer.current;
+            if (inputPointer == null) return;
+            Vector2 pointerPosition = inputPointer.position.ReadValue();
+
             Vector2 localMousePos;
             RectTransformUtility.ScreenPointToLocalPointInRectangle(
                 _container,
-                Input.mousePosition,
+                pointerPosition,
                 null,
                 out localMousePos
             );
@@ -90,7 +96,7 @@ public class PlayerCursor : NetworkBehaviour
             // 1. Check if inside the container rect
             bool insideContainer = RectTransformUtility.RectangleContainsScreenPoint(
                 _container,
-                Input.mousePosition,
+                pointerPosition,
                 null
             );
         
@@ -103,7 +109,7 @@ public class PlayerCursor : NetworkBehaviour
             {
                 PointerEventData pointer = new PointerEventData(EventSystem.current)
                 {
-                    position = Input.mousePosition
+                    position = pointerPosition
                 };
         
                 var results = new List<RaycastResult>();
@@ -117,7 +123,7 @@ public class PlayerCursor : NetworkBehaviour
             }
         
             // ---- Painting ----
-            if (Input.GetMouseButton(0) && hitContainerTopMost)
+            if (inputPointer.press.isPressed && hitContainerTopMost)
             {
                 _timeSinceLastPaint += Time.deltaTime;
         
@@ -144,7 +150,7 @@ public class PlayerCursor : NetworkBehaviour
             }
         
             // ---- Shockwave ----
-            if (Input.GetMouseButtonDown(0) && hitContainerTopMost)
+            if (inputPointer.press.wasPressedThisFrame && hitContainerTopMost)
             {
                 SpawnShockwaveServer(localMousePos);
             }

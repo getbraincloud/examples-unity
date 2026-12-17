@@ -7,6 +7,7 @@ using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 public class PlayerListItem : NetworkBehaviour
@@ -111,7 +112,7 @@ public class PlayerListItem : NetworkBehaviour
             }
         }
 
-        if (Input.GetMouseButtonDown(0))
+        if (Pointer.current != null && Pointer.current.press.wasPressedThisFrame)
         {
             EnableClearedCanvasImmediately(false);
         }
