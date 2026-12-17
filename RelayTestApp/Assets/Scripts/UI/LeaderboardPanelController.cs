@@ -55,8 +55,8 @@ public class LeaderboardPanelController : MonoBehaviour
 
         // Long scores (e.g. "10,000") were wrapping the right-aligned score onto its own line —
         // these rows are single-line by design, so let them overflow rather than wrap.
-        if (RowsText != null) RowsText.enableWordWrapping = false;
-        if (OwnRowText != null) OwnRowText.enableWordWrapping = false;
+        if (RowsText != null) RowsText.textWrappingMode = TextWrappingModes.NoWrap;
+        if (OwnRowText != null) OwnRowText.textWrappingMode = TextWrappingModes.NoWrap;
 
         UpdateTabHighlight();
         Refresh();

@@ -130,20 +130,6 @@ namespace Fusion.Addons.Physics {
     /// </summary>
     [FieldOffset((NetworkTRSPData.WORDS + 13) * Allocator.REPLICATE_WORD_SIZE)]
     public Quaternion FullPrecisionRotation;
-
-    /// <summary>
-    /// Word used to store teleport position "To" value. This is used for moving teleports, and is the value used for
-    /// interpolating into a teleport.
-    /// </summary>
-    [FieldOffset((NetworkTRSPData.WORDS + 17) * Allocator.REPLICATE_WORD_SIZE)]
-    public Vector3Compressed TeleportPosition;
-    /// <summary>
-    /// Word used to store teleport rotation "To" value. This is used for moving teleports, and is the value used for
-    /// interpolating into a teleport.
-    /// </summary>
-    [FieldOffset((NetworkTRSPData.WORDS + 20) * Allocator.REPLICATE_WORD_SIZE)]
-    public QuaternionCompressed TeleportRotation;
-
   }
 
   /// <summary>

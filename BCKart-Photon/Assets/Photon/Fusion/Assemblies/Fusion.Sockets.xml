@@ -781,6 +781,13 @@
             <param name="buffer">A pointer to the block of bytes to store the read data.</param>
             <param name="length">The number of bytes to read.</param>
         </member>
+        <member name="M:Fusion.Sockets.NetBitBuffer.ReadBytesAligned(System.Int32[],System.Int32)">
+            <summary>
+            Reads a block of bytes from the buffer, ensuring byte alignment.
+            </summary>
+            <param name="buffer">A pointer to the block of bytes to store the read data.</param>
+            <param name="length">The number of bytes to read.</param>
+        </member>
         <member name="M:Fusion.Sockets.NetBitBuffer.WriteInt64VarLength(System.Int64,System.Int32)">
             <summary>
             Writes a 64-bit signed integer value with variable length to the buffer.
@@ -949,6 +956,12 @@
             </summary>
             <param name="value">The value to write.</param>
             <param name="bits">The number of bits to write.</param>
+        </member>
+        <member name="M:Fusion.Sockets.NetBitBuffer.CanReadUInt32VarLength">
+            <summary>
+            Reads a 32-bit unsigned integer value with variable length from the buffer.
+            </summary>
+            <returns>The 32-bit unsigned integer value read from the buffer.</returns>
         </member>
         <member name="T:Fusion.Sockets.NetBitBufferList">
             <summary>
@@ -1686,12 +1699,17 @@
             <param name="address">The address of the connection to remove.</param>
             <returns>True if the connection was successfully removed, otherwise false.</returns>
         </member>
-        <member name="M:Fusion.Sockets.NetConnectionMap.Insert(Fusion.Sockets.NetAddress,System.Byte[])">
+        <member name="M:Fusion.Sockets.NetConnectionMap.Insert(Fusion.Sockets.NetAddress,System.Byte[],Fusion.Sockets.NetAddress@)">
             <summary>
             Inserts a new connection into the network peer group using the specified address and unique ID.
             </summary>
             <param name="address">The address of the connection to insert.</param>
             <param name="uniqueId">The unique ID of the connection to insert.</param>
+            <param name="remappedFrom">
+            The address an existing connection was moved away from, when the unique ID was already in use. Left as
+            <c>default</c> on every other path. The caller owns releasing that address from <see cref="T:Fusion.Sockets.NetPeer"/>, which this
+            map cannot reach.
+            </param>
             <returns>A pointer to the newly inserted connection, or null if the connection is already in use or the capacity is full.</returns>
         </member>
         <member name="M:Fusion.Sockets.NetConnectionMap.FindByIndex(System.Int32)">
@@ -1867,6 +1885,24 @@
             Gets the number of connection groups.
             </summary>
         </member>
+        <member name="M:Fusion.Sockets.NetPeer.GetGroupAssignedAddressCount(Fusion.Sockets.NetPeer*,System.Int32)">
+             <summary>
+             Gets the number of remote addresses currently mapped to the specified group.
+            
+             <remarks>
+             This is the value that gates <see cref="F:Fusion.Sockets.NetConnectFailedReason.ServerFull"/>, and it counts mapped addresses rather
+             than established connections - so it can exceed the number of connections in the group.
+             </remarks>
+             </summary>
+             <param name="p">A pointer to the NetPeer instance.</param>
+             <param name="group">The index of the connection group.</param>
+        </member>
+        <member name="M:Fusion.Sockets.NetPeer.GetMappedAddressCount(Fusion.Sockets.NetPeer*)">
+            <summary>
+            Gets the total number of remote addresses mapped across every group.
+            </summary>
+            <param name="p">A pointer to the NetPeer instance.</param>
+        </member>
         <member name="P:Fusion.Sockets.NetPeer.IsShutdown">
             <summary>
             Gets a value indicating whether the peer is shut down.
@@ -1935,6 +1971,7 @@
             </summary>
             <param name="p">A pointer to the NetPeer instance.</param>
             <param name="socket">The socket used for network communication.</param>
+            /// <returns>The amount of fragments sent</returns>
         </member>
         <member name="M:Fusion.Sockets.NetPeer.Send(Fusion.Sockets.NetPeer*,Fusion.Sockets.INetSocket,System.Boolean*)">
             <summary>
@@ -1943,6 +1980,7 @@
             <param name="p">A pointer to the NetPeer instance.</param>
             <param name="socket">The socket used for network communication.</param>
             <param name="work">A pointer to a boolean indicating whether work was done.</param>
+            <returns>The amount of fragments sent</returns>
         </member>
         <member name="M:Fusion.Sockets.NetPeer.Initialize(Fusion.Sockets.NetConfig,Fusion.Sockets.INetSocket)">
             <summary>
@@ -1968,10 +2006,28 @@
             <param name="socket">The socket used for network communication.</param>
             <param name="callbacks">The callbacks for the NetPeerGroup.</param>
         </member>
+        <member name="M:Fusion.Sockets.NetPeer.SendInternal(Fusion.Sockets.NetPeer*,Fusion.Sockets.INetSocket,System.Boolean*)">
+            <returns>The amount of fragments sent</returns>
+        </member>
+        <member name="M:Fusion.Sockets.NetPeer.SendFromStack(Fusion.Sockets.NetPeer*,Fusion.Sockets.INetSocket,System.Boolean*)">
+            <returns>The amount of fragments sent</returns>
+        </member>
         <member name="T:Fusion.Sockets.NetPeerGroup">
             <summary>
             Network Peer Group.
             </summary>
+        </member>
+        <member name="T:Fusion.Sockets.NetPeerGroup.PendingAddress">
+             <summary>
+             An address that <see cref="T:Fusion.Sockets.NetPeer"/> mapped and counted on the socket thread when a Connect command arrived, but
+             which has not been promoted to a <see cref="T:Fusion.Sockets.NetConnection"/> yet.
+            
+             <remarks>
+             Nothing else can reclaim these: no NetConnection exists, so no connection state machine will time them out, and
+             NetPeerGroupMap is never iterated. Without tracking them here a Connect that never completes consumes one of
+             MaxConnections mappings for the lifetime of the peer.
+             </remarks>
+             </summary>
         </member>
         <member name="P:Fusion.Sockets.NetPeerGroup.Time">
             <summary>
@@ -2053,6 +2109,7 @@
             </summary>
             <param name="g">Pointer to the network peer group.</param>
             <param name="cb">Callback interface for network peer group events.</param>
+            <returns>Amount of packets received</returns>
         </member>
         <member name="M:Fusion.Sockets.NetPeerGroup.SendReliable(Fusion.Sockets.NetPeerGroup*,Fusion.Sockets.NetConnection*,Fusion.Sockets.ReliableId,System.Byte*,System.Int32)">
             <summary>
@@ -2109,7 +2166,7 @@
             <param name="b">Output parameter that will point to the bit buffer containing the data to be sent.</param>
             <returns>True if the buffer was successfully acquired, otherwise false.</returns>
         </member>
-        <member name="M:Fusion.Sockets.NetPeerGroup.SendNotifyDataBuffer(Fusion.Sockets.NetPeerGroup*,Fusion.Sockets.NetConnection*,Fusion.Sockets.NetBitBuffer*,System.Void*)">
+        <member name="M:Fusion.Sockets.NetPeerGroup.SendNotifyDataBuffer(Fusion.Sockets.NetPeerGroup*,Fusion.Sockets.NetConnection*,Fusion.Sockets.NetBitBuffer*@,System.Void*)">
             <summary>
             Sends a notify data buffer for a given connection in the network peer group.
             </summary>
@@ -2119,6 +2176,9 @@
             <param name="userData">Pointer to user data associated with the buffer.</param>
             <returns>True if the buffer was successfully sent, otherwise false.</returns>
         </member>
+        <member name="M:Fusion.Sockets.NetPeerGroup.Receive(Fusion.Sockets.NetPeerGroup*,Fusion.Sockets.INetPeerGroupCallbacks)">
+            <returns>Amount of packets received</returns>
+        </member>
         <member name="M:Fusion.Sockets.NetPeerGroup.GetConnectionIdleTime(Fusion.Sockets.NetPeerGroup*,Fusion.Sockets.NetConnection*)">
             <summary>
             Gets the idle time of a connection.
@@ -2126,6 +2186,16 @@
             <param name="g">The network peer group.</param>
             <param name="c">The connection whose idle time is to be calculated.</param>
             <returns>The idle time of the connection in seconds.</returns>
+        </member>
+        <member name="M:Fusion.Sockets.NetPeerGroup.QueueAddressUnmap(Fusion.Sockets.NetPeerGroup*,Fusion.Sockets.NetAddress)">
+             <summary>
+             Queues an unmap for an address that has no connection to carry it.
+            
+             <remarks>
+             The caller must be certain the address is still mapped: <see cref="T:Fusion.Sockets.NetPeer"/> asserts on the group it removes, and
+             unmapping twice would decrement the assigned count for an address that is no longer there.
+             </remarks>
+             </summary>
         </member>
         <member name="T:Fusion.Sockets.OnConnectionRequestReply">
             <summary>
@@ -2284,6 +2354,18 @@
             </returns>
             <exception cref="T:System.ArgumentException">Thrown when the calculated distance is outside the range of an integer.</exception>
         </member>
+        <member name="F:Fusion.Sockets.NetUnreliableHeader.SIZE">
+            <summary>Total size of the struct in bytes.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.NetUnreliableHeader.WORD_COUNT">
+            <summary>Total word count of the struct (4-byte words).</summary>
+        </member>
+        <member name="F:Fusion.Sockets.NetUnreliableHeader.BYTE_OF_PACKET_TYPE">
+            <summary>Byte offset of <see cref="F:Fusion.Sockets.NetUnreliableHeader.PacketType"/>.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.NetUnreliableHeader.BYTE_COUNT_OF_PACKET_TYPE">
+            <summary>Byte size of <see cref="F:Fusion.Sockets.NetUnreliableHeader.PacketType"/>.</summary>
+        </member>
         <member name="T:Fusion.Sockets.ReliableBuffer">
             <summary>
             Represents a buffer for reliable data transmission.
@@ -2363,11 +2445,6 @@
             Represents a reliable key structure used in the Fusion.Sockets namespace.
             </summary>
         </member>
-        <member name="F:Fusion.Sockets.ReliableKey.SIZE">
-            <summary>
-            The size of the ReliableKey structure in bytes.
-            </summary>
-        </member>
         <member name="F:Fusion.Sockets.ReliableKey.Data">
             <summary>
             Fixed byte array to store the key data.
@@ -2407,14 +2484,47 @@
             <param name="key1">The second unsigned long key.</param>
             <returns>A new ReliableKey instance.</returns>
         </member>
+        <member name="M:Fusion.Sockets.ReliableKey.Equals(Fusion.Sockets.ReliableKey)">
+            <summary>
+            Returns <see langword="true"/> if the <see cref="F:Fusion.Sockets.ReliableKey.Data"/> is the same.
+            </summary>
+        </member>
+        <member name="M:Fusion.Sockets.ReliableKey.Equals(System.Object)">
+            <summary>
+            Returns <see langword="true"/> if obj is a ReliableKey and the <see cref="F:Fusion.Sockets.ReliableKey.Data"/> is the same.
+            </summary>
+        </member>
+        <member name="M:Fusion.Sockets.ReliableKey.op_Equality(Fusion.Sockets.ReliableKey,Fusion.Sockets.ReliableKey)">
+            <summary>
+            Returns <see langword="true"/> if the <see cref="F:Fusion.Sockets.ReliableKey.Data"/> is the same.
+            </summary>
+        </member>
+        <member name="M:Fusion.Sockets.ReliableKey.op_Inequality(Fusion.Sockets.ReliableKey,Fusion.Sockets.ReliableKey)">
+            <summary>
+            Returns <see langword="true"/> if the <see cref="F:Fusion.Sockets.ReliableKey.Data"/> is not the same.
+            </summary>
+        </member>
+        <member name="M:Fusion.Sockets.ReliableKey.GetHashCode">
+            <summary>
+            Returns a hash based on the <see cref="F:Fusion.Sockets.ReliableKey.Data"/>.
+            
+            </summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableKey.SIZE">
+            <summary>Total size of the struct in bytes.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableKey.WORD_COUNT">
+            <summary>Total word count of the struct (4-byte words).</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableKey.BYTE_OF_DATA">
+            <summary>Byte offset of <see cref="F:Fusion.Sockets.ReliableKey.Data"/>.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableKey.BYTE_COUNT_OF_DATA">
+            <summary>Byte size of <see cref="F:Fusion.Sockets.ReliableKey.Data"/>.</summary>
+        </member>
         <member name="T:Fusion.Sockets.ReliableId">
             <summary>
             Represents a reliable identifier used in the Fusion.Sockets namespace.
-            </summary>
-        </member>
-        <member name="F:Fusion.Sockets.ReliableId.SIZE">
-            <summary>
-            The size of the ReliableId structure in bytes.
             </summary>
         </member>
         <member name="F:Fusion.Sockets.ReliableId.Sequence">
@@ -2462,14 +2572,63 @@
             Gets the combined source identifier.
             </summary>
         </member>
+        <member name="F:Fusion.Sockets.ReliableId.SIZE">
+            <summary>Total size of the struct in bytes.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableId.WORD_COUNT">
+            <summary>Total word count of the struct (4-byte words).</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableId.BYTE_OF_SEQUENCE">
+            <summary>Byte offset of <see cref="F:Fusion.Sockets.ReliableId.Sequence"/>.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableId.BYTE_COUNT_OF_SEQUENCE">
+            <summary>Byte size of <see cref="F:Fusion.Sockets.ReliableId.Sequence"/>.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableId.BYTE_OF_SLICE_LENGTH">
+            <summary>Byte offset of <see cref="F:Fusion.Sockets.ReliableId.SliceLength"/>.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableId.BYTE_COUNT_OF_SLICE_LENGTH">
+            <summary>Byte size of <see cref="F:Fusion.Sockets.ReliableId.SliceLength"/>.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableId.BYTE_OF_TOTAL_LENGTH">
+            <summary>Byte offset of <see cref="F:Fusion.Sockets.ReliableId.TotalLength"/>.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableId.BYTE_COUNT_OF_TOTAL_LENGTH">
+            <summary>Byte size of <see cref="F:Fusion.Sockets.ReliableId.TotalLength"/>.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableId.BYTE_OF_SOURCE">
+            <summary>Byte offset of <see cref="F:Fusion.Sockets.ReliableId.Source"/>.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableId.BYTE_COUNT_OF_SOURCE">
+            <summary>Byte size of <see cref="F:Fusion.Sockets.ReliableId.Source"/>.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableId.BYTE_OF_SOURCE_SEND">
+            <summary>Byte offset of <see cref="F:Fusion.Sockets.ReliableId.SourceSend"/>.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableId.BYTE_COUNT_OF_SOURCE_SEND">
+            <summary>Byte size of <see cref="F:Fusion.Sockets.ReliableId.SourceSend"/>.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableId.BYTE_OF_TARGET">
+            <summary>Byte offset of <see cref="F:Fusion.Sockets.ReliableId.Target"/>.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableId.BYTE_COUNT_OF_TARGET">
+            <summary>Byte size of <see cref="F:Fusion.Sockets.ReliableId.Target"/>.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableId.BYTE_OF_KEY">
+            <summary>Byte offset of <see cref="F:Fusion.Sockets.ReliableId.Key"/>.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableId.BYTE_COUNT_OF_KEY">
+            <summary>Byte size of <see cref="F:Fusion.Sockets.ReliableId.Key"/>.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableId.BYTE_OF__PADDING">
+            <summary>Byte offset of <see cref="F:Fusion.Sockets.ReliableId._padding"/>.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableId.BYTE_COUNT_OF__PADDING">
+            <summary>Byte size of <see cref="F:Fusion.Sockets.ReliableId._padding"/>.</summary>
+        </member>
         <member name="T:Fusion.Sockets.ReliableHeader">
             <summary>
             Represents a reliable header structure used in the Fusion.Sockets namespace.
-            </summary>
-        </member>
-        <member name="F:Fusion.Sockets.ReliableHeader.SIZE">
-            <summary>
-            The size of the ReliableHeader structure in bytes.
             </summary>
         </member>
         <member name="F:Fusion.Sockets.ReliableHeader.Next">
@@ -2493,6 +2652,30 @@
             </summary>
             <param name="header">The ReliableHeader to get data from.</param>
             <returns>A pointer to the data associated with the specified ReliableHeader.</returns>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableHeader.SIZE">
+            <summary>Total size of the struct in bytes.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableHeader.WORD_COUNT">
+            <summary>Total word count of the struct (4-byte words).</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableHeader.BYTE_OF_NEXT">
+            <summary>Byte offset of <see cref="F:Fusion.Sockets.ReliableHeader.Next"/>.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableHeader.BYTE_COUNT_OF_NEXT">
+            <summary>Byte size of <see cref="F:Fusion.Sockets.ReliableHeader.Next"/>.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableHeader.BYTE_OF_PREV">
+            <summary>Byte offset of <see cref="F:Fusion.Sockets.ReliableHeader.Prev"/>.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableHeader.BYTE_COUNT_OF_PREV">
+            <summary>Byte size of <see cref="F:Fusion.Sockets.ReliableHeader.Prev"/>.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableHeader.BYTE_OF_ID">
+            <summary>Byte offset of <see cref="F:Fusion.Sockets.ReliableHeader.Id"/>.</summary>
+        </member>
+        <member name="F:Fusion.Sockets.ReliableHeader.BYTE_COUNT_OF_ID">
+            <summary>Byte size of <see cref="F:Fusion.Sockets.ReliableHeader.Id"/>.</summary>
         </member>
         <member name="T:Fusion.Sockets.ReliableList">
             <summary>
@@ -3846,15 +4029,15 @@
             </summary>
         </member>
         <member name="T:Fusion.Protocol.Message">
-            <summary>
-            Base Protocol Message.
+             <summary>
+             Base Protocol Message.
             
-            This concentrates the basics for serialization and cloning
-            </summary>
+             This concentrates the basics for serialization and cloning
+             </summary>
         </member>
-        <member name="F:Fusion.Protocol.Message.CustomDataLenght">
+        <member name="F:Fusion.Protocol.Message.CustomDataLength">
             <summary>
-            Max Lenght of the Custom Data
+            Max Length of the Custom Data
             </summary>
         </member>
         <member name="F:Fusion.Protocol.Message.ProtocolVersion">
@@ -3906,7 +4089,7 @@
             </summary>
             <param name="stream">Buffer to read from or write into the data of the Message</param>
         </member>
-        <member name="M:Fusion.Protocol.Message.CheckCompability(Fusion.Protocol.ProtocolMessageVersion,System.Version,System.Version)">
+        <member name="M:Fusion.Protocol.Message.CheckCompatibility(Fusion.Protocol.ProtocolMessageVersion,System.Version,System.Version)">
             <summary>
             Check if this Message is compatible with target versions
             </summary>

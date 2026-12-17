@@ -136,7 +136,7 @@ public class BrainCloudManager : MonoBehaviour
     {
         string tag = "";
 #if UNITY_EDITOR
-    var tags = Unity.Multiplayer.Playmode.CurrentPlayer.ReadOnlyTags();
+    var tags = Unity.Multiplayer.PlayMode.CurrentPlayer.ReadOnlyTags();
     if (tags != null && tags.Length > 0)
         tag = tags[0];
 #endif

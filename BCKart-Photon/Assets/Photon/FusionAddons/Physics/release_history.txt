@@ -2,6 +2,15 @@ Photon Fusion Physics Addon - Release History
 
 Last tested with Fusion SDK 2.0.5
 
+Version 2.0.6
+- Fix: Fixed obsolete usage of autoSyncTransforms for Unity 6000 or newer
+
+Version 2.0.5
+- Fix: Teleport handling now discards the correct snapshot and snaps to the teleport location
+
+Version 2.0.4
+- Fix: CaptureExtras() did not store AngularVelocity2D or GravityScale2D for Unity 6
+
 Version 2.0.3
 - Fix: Added safety check when despawning the NetworkRigidbody to avoid exceptions.
 - Fix: Broken interpolation with interpolation target set and client physics disabled

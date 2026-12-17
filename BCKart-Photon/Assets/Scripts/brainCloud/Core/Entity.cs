@@ -23,6 +23,7 @@ public struct Entity : IJSON
 
     #endregion
 
+#pragma warning disable UAC1001
     [JsonName(PROPERTY_VERSION)]     public int version;
     [JsonName(PROPERTY_ENTITY_ID)]   public string entityId;
     [JsonName(PROPERTY_ENTITY_TYPE)] public string entityType;
@@ -30,6 +31,7 @@ public struct Entity : IJSON
     [JsonName(PROPERTY_UPDATED_AT)]  public DateTime updatedAt;
     [JsonName(PROPERTY_ACL)]         public ACL acl;
     [JsonName(PROPERTY_DATA)]        public IJSON data;
+#pragma warning restore UAC1001
 
     public Entity(IJSON data)
     {
