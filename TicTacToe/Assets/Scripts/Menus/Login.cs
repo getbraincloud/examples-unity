@@ -2,6 +2,7 @@ using BrainCloud.JsonFx.Json;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 public class Login : GameScene
@@ -31,14 +32,19 @@ public class Login : GameScene
 
     private void Update()
     {
-        if (UniversalId.isFocused && Input.GetKeyDown(KeyCode.Tab))
+        if (UniversalId.isFocused && TabPressed())
         {
             SelectOtherInputField(UniversalId, Password);
         }
-        else if (Password.isFocused && (Input.GetKeyDown(KeyCode.Tab)))
+        else if (Password.isFocused && TabPressed())
         {
             SelectOtherInputField(Password, UniversalId);
         }
+    }
+
+    private static bool TabPressed()
+    {
+        return Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame;
     }
 
     public void OnConnect()

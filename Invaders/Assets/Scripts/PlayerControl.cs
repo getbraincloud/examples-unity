@@ -4,6 +4,7 @@ using Unity.Mathematics;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Assertions;
+using UnityEngine.InputSystem;
 using UnityEngine.Rendering.VirtualTexturing;
 using Random = UnityEngine.Random;
 
@@ -252,9 +253,15 @@ public class PlayerControl : NetworkBehaviour
         if (!IsLocalPlayer || !IsOwner || !m_HasGameStarted) return;
         if (!m_IsAlive) return;
 
+        Keyboard keyboard = Keyboard.current;
+        Pointer pointer = Pointer.current; // mouse, pen or touch, like the old mouse button 0
+
         var deltaX = 0;
-        if (Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.A)) deltaX -= 1;
-        if (Input.GetKey(KeyCode.RightArrow) || Input.GetKey(KeyCode.D)) deltaX += 1;
+        if (keyboard != null)
+        {
+            if (keyboard.leftArrowKey.isPressed || keyboard.aKey.isPressed) deltaX -= 1;
+            if (keyboard.rightArrowKey.isPressed || keyboard.dKey.isPressed) deltaX += 1;
+        }
 
         if (deltaX != 0)
         {
@@ -263,7 +270,9 @@ public class PlayerControl : NetworkBehaviour
                 transform.position + newMovement, m_MoveSpeed * Time.deltaTime);
         }
 
-        if (Input.GetKeyDown(KeyCode.Space) || Input.GetMouseButtonDown(0))
+        bool firePressed = (keyboard != null && keyboard.spaceKey.wasPressedThisFrame)
+                        || (pointer != null && pointer.press.wasPressedThisFrame);
+        if (firePressed)
         {
             if (timeSinceShot >= shootCooldown)
             {

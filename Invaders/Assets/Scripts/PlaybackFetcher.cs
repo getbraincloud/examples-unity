@@ -75,7 +75,7 @@ public class PlaybackFetcher : NetworkBehaviour
         _bcWrapper.LeaderboardService.GetPlayersSocialLeaderboard("InvaderHighScore", userIds, OnGetPlayerSocialLeaderboardSuccess, OnGenericFailure);
     }
 
-    [ServerRpc(RequireOwnership = false)]
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     private void AddAllReplaysFromIdsServerRPC(NetworkStringArray ids)
     {
         var scriptArgs = new Dictionary<string, object>();

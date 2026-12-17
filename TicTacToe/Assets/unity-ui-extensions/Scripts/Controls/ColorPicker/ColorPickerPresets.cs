@@ -35,7 +35,7 @@ namespace UnityEngine.UI.Extensions.ColorPicker
 
 		protected virtual void Reset()
 		{
-			playerPrefsKey = "colorpicker_" + GetInstanceID().ToString();
+			playerPrefsKey = "colorpicker_" + System.Guid.NewGuid().ToString("N");
 		}
 
 		protected virtual void Awake()
