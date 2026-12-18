@@ -7,6 +7,7 @@ using UnityEngine;
 [Serializable]
 public class BCProduct
 {
+#pragma warning disable UAC1015
     public string itemId;
     public string type;
     public string category;
@@ -18,6 +19,7 @@ public class BCProduct
     public Dictionary<string, BCItem> items;
     public Dictionary<string, object> data;
     public BCPriceData priceData;
+#pragma warning restore UAC1015
 
     public Product MetaProduct { get; private set; }
 
@@ -113,10 +115,12 @@ public class BCItem
 [Serializable]
 public class BCPriceData
 {
+#pragma warning disable UAC1009
     public string id;
     public Dictionary<string, string>[] ids;
     public int referencePrice;
     public bool isPromotion;
+#pragma warning restore UAC1009
 
     public BCPriceData() { }
 }
