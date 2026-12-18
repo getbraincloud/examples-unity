@@ -5,6 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using BrainCloud;
 using UnityEngine;
+using Key = UnityEngine.InputSystem.Key;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using BrainCloudUNETExample.Connection;
@@ -202,7 +203,7 @@ namespace BrainCloudUNETExample
                 OnWaitingForPlayersWindow();
 
             // Deselect dropdowns after a mouse click 
-            if (Input.GetMouseButtonUp(0))
+            if (GameInput.GetPointerUp())
             {
                 EventSystem.current.SetSelectedGameObject(null);
             }
@@ -378,7 +379,7 @@ namespace BrainCloudUNETExample
 
         private void OnEndEditHelperLocal()
         {
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+            if (GameInput.GetKeyDown(Key.Enter) || GameInput.GetKeyDown(Key.NumpadEnter))
                 SendLobbyChatSignal();
         }
 
@@ -421,7 +422,7 @@ namespace BrainCloudUNETExample
 
         private void OnEndEditHelperGlobal()
         {
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+            if (GameInput.GetKeyDown(Key.Enter) || GameInput.GetKeyDown(Key.NumpadEnter))
                 GlobalChatEntered();
         }
 

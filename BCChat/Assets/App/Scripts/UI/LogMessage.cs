@@ -49,8 +49,8 @@ public class LogMessage : MonoBehaviour
     /// </summary>
     public bool WordWrapText
     {
-        get => LogText.enableWordWrapping;
-        set => LogText.enableWordWrapping = value;
+        get => LogText.textWrappingMode == TextWrappingModes.PreserveWhitespace;
+        set => LogText.textWrappingMode = value ? TextWrappingModes.PreserveWhitespace : TextWrappingModes.PreserveWhitespaceNoWrap;
     }
 
     /// <summary>

@@ -12,7 +12,16 @@ public class ScrollUV : MonoBehaviour
 	private void Reset()
 	{
 		renderer = GetComponent<Renderer>();
-		textureTarget = "_MainTex";
+		textureTarget = "_BaseMap";
+	}
+
+	private void Awake()
+	{
+		// URP shaders sample _BaseMap; _MainTex only exists for compatibility and isn't used for rendering
+		if (textureTarget == "_MainTex" && renderer.sharedMaterial.HasProperty("_BaseMap"))
+		{
+			textureTarget = "_BaseMap";
+		}
 	}
 
     private void Update()

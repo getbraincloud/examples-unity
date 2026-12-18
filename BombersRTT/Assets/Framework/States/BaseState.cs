@@ -184,7 +184,7 @@ namespace Gameframework
             while (true)
             {
                 UpdateLastSelected();
-                if (Input.GetMouseButtonDown(0))
+                if (GameInput.GetPointerDown())
                 {
                     if (m_lastSelectedGameObject != null)
                         m_lastSelectedGameObject.Select();

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d0353a89b1f911e48b9e16bdc9f2e058, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  version: 10
+  version: 11
 --- !u!21 &2100000
 Material:
   serializedVersion: 8
@@ -21,8 +21,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: CloudsMain
-  m_Shader: {fileID: -6465566751694194690, guid: fa92998c2200bf449b2e82afe4fb6698,
-    type: 3}
+  m_Shader: {fileID: -6465566751694194690, guid: fa92998c2200bf449b2e82afe4fb6698, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -176,11 +175,9 @@ Material:
     - _WorkflowMode: 1
     - _ZWrite: 1
     m_Colors:
-    - Color_0919d98b1d58413fb12ad3109e93aac3: {r: 1.1353015, g: 0, b: 0.13671169,
-        a: 1}
+    - Color_0919d98b1d58413fb12ad3109e93aac3: {r: 1.1353015, g: 0, b: 0.13671169, a: 1}
     - Color_1: {r: 0.00525, g: 0, b: 0.0069999998, a: 1}
-    - Color_a5f3ef6eb8ea4885ab833590ae7a631a: {r: 1.5336025, g: 1.5336025, b: 1.5336025,
-        a: 1}
+    - Color_a5f3ef6eb8ea4885ab833590ae7a631a: {r: 1.5336025, g: 1.5336025, b: 1.5336025, a: 1}
     - Vector2_02c86f33d7364bcb9b2b89c8c25bd612: {r: 0.999, g: 0.6, b: 0, a: 0}
     - Vector2_56e010e7c928459b98b49c32dd713c44: {r: 0.0005, g: 0, b: 0, a: 0}
     - Vector4_1: {r: 0.1, g: 0.1, b: 0.2, a: 0.1}

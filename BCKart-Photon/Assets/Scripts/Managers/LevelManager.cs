@@ -20,12 +20,22 @@ namespace Managers
 		
 		public static void LoadMenu()
 		{
+			if (!CanLoadScene()) return;
 			Instance.Runner.LoadScene(SceneRef.FromIndex(LOBBY_SCENE));
 		}
 
 		public static void LoadTrack(int sceneIndex)
 		{
+			if (!CanLoadScene()) return;
 			Instance.Runner.LoadScene(SceneRef.FromIndex(sceneIndex));
+		}
+
+		// Scene loads are only valid while connected and running. During OnShutdown the runner still
+		// reports IsRunning, but GameLauncher has already set ConnectionStatus to Disconnected.
+		private static bool CanLoadScene()
+		{
+			var runner = Instance.Runner;
+			return runner != null && runner.IsRunning && GameLauncher.ConnectionStatus == ConnectionStatus.Connected;
 		}
 
 		protected override IEnumerator LoadSceneCoroutine(SceneRef sceneRef, NetworkLoadSceneParameters sceneParams)

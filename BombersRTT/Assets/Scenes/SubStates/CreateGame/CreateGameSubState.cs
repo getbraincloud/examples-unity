@@ -3,6 +3,7 @@ using Gameframework;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using Key = UnityEngine.InputSystem.Key;
 using UnityEngine.UI;
 
 namespace BrainCloudUNETExample
@@ -91,9 +92,9 @@ namespace BrainCloudUNETExample
 
         void Update()
         {
-            if (m_inputWasFocused && Input.GetKeyDown(KeyCode.Return))
+            if (m_inputWasFocused && GameInput.GetKeyDown(Key.Enter))
                 m_inputWasFocused = false;
-            else if (Input.GetKeyDown(KeyCode.Return))
+            else if (GameInput.GetKeyDown(Key.Enter))
                 ConfirmCreateGame();
         }
         #endregion

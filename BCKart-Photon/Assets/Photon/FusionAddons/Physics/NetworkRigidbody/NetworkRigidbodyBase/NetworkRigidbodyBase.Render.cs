@@ -33,7 +33,7 @@ namespace Fusion.Addons.Physics
       }
 
       var it = _interpolationTarget;
-      var hasInterpolationTarget = (object)it != null;
+      var hasInterpolationTarget = it != null;
 
       // Correct Interpolation is currently only valid for simulation in the FixedUpdateNetwork() timing,
       // as correct Interpolation for the FixedUpdate() timing would require a before FixedUpdate() reset similar to IBeforeAllTicks.
@@ -73,21 +73,21 @@ namespace Fusion.Addons.Physics
         var toKey     = toData.TRSPData.TeleportKey;
         var syncScale = SyncScale;
 
-        // cache the from values for position and rotation as these will almost certainly be needed below.
-        var frPosition = frData.TRSPData.Position;
-        var frRotation = UsePreciseRotation ? frData.FullPrecisionRotation : frData.TRSPData.Rotation;
-
         var syncParent    = SyncParent;
         var useWorldSpace = !syncParent;
         var teleport      = frKey != toKey;
 
-        // Teleport Handling - Don't interpolate through non-moving teleports (indicated by positive key values).
-        if (teleport && toKey >= 0) {
-          toData = frData;
+        // Teleport Handling
+        if (teleport) {
+          frData = toData;
         }
+        
+        // cache the from values for position and rotation as these will almost certainly be needed below.
+        var frPosition = frData.TRSPData.Position;
+        var toPosition = toData.TRSPData.Position;
+        var frRotation = UsePreciseRotation ? frData.FullPrecisionRotation : frData.TRSPData.Rotation;
 
         // Parenting specific handling
-
         if (syncParent) {
           var currentParent = tr.parent;
 
@@ -178,18 +178,11 @@ namespace Fusion.Addons.Physics
         }
 
         // General Positon/Rotation Rendering
-
         Vector3    pos;
         Quaternion rot;
-
-        if (teleport && toKey < 0) {
-          // for moving teleports, lerp toward the Teleport values.
-          pos = Vector3.Lerp(    frData.TRSPData.Position, toData.TeleportPosition, alpha);
-          rot = Quaternion.Slerp(frRotation, toData.TeleportRotation, alpha);
-        } else {
-          pos = Vector3.Lerp(    frPosition, toData.TRSPData.Position, alpha);
-          rot = Quaternion.Slerp(frRotation, UsePreciseRotation ? toData.FullPrecisionRotation : toData.TRSPData.Rotation, alpha);
-        }
+        
+        pos = Vector3.Lerp(frPosition, toPosition, alpha);
+        rot = Quaternion.Slerp(frRotation, UsePreciseRotation ? toData.FullPrecisionRotation : toData.TRSPData.Rotation, alpha);
 
         // If we are using the interpolation target, just move the root of the target in world space. No scaling (they are invalid).
         if (useTarget) {

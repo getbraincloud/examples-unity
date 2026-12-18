@@ -287,7 +287,7 @@ public class ServerConnectionManager : NetworkBehaviour
         Debug.Log($"Received server validation. Am I valid? ${isValid}");
     }
 
-    [ServerRpc(RequireOwnership = false)]
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     public void ValidateConnectedClientServerRpc(ulong clientId, string playerId, string passCode)
     {
         Debug.Log($"Received validation request for cId:{clientId} pId:{playerId} passCode:{passCode}");

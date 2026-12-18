@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 
 [Serializable]
 public class TroopTracker
@@ -39,14 +40,16 @@ public class SpawnController : MonoBehaviour
     private void Update()
     {
         UpdateCooldownUI();
-        if (Input.GetButtonDown("Fire1") && _timer < Time.realtimeSinceStartup)
+        // Pointer covers mouse, pen and touch, so this works on desktop and mobile
+        Pointer pointer = Pointer.current;
+        if (pointer != null && pointer.press.wasPressedThisFrame && _timer < Time.realtimeSinceStartup)
         {
             if (GameManager.Instance.IsInPlaybackMode) return;
             //Cant spawn more of this troop type
             if (_troopSelected.SpawnedTroops >= _troopSelected.SpawnLimit) return;
             
             RaycastHit rayInfo;
-            var hit = Physics.Raycast(Camera.main.ScreenPointToRay(new Vector3(Input.mousePosition.x, Input.mousePosition.y, 0)), out rayInfo);
+            var hit = Physics.Raycast(Camera.main.ScreenPointToRay(pointer.position.ReadValue()), out rayInfo);
             
             if (hit &&
                 !EventSystem.current.IsPointerOverGameObject() &&
@@ -60,7 +63,7 @@ public class SpawnController : MonoBehaviour
                 troop.AssignToTeam(0);
                 
                 //Get the ID then Add it to the list and troop
-                troop.EntityID = troop.GetInstanceID();
+                troop.EntityID = GameManager.Instance.GetNextTroopID();
                 GameManager.Instance.InvaderIDs.Add(troop.EntityID);
                 _troopSelected.SpawnedTroops++;
                 _troopSelected.SummonSelector.UpdateSpawnNumber(_troopSelected.SpawnLimit - _troopSelected.SpawnedTroops);

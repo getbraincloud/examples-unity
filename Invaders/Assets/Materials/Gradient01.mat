@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d0353a89b1f911e48b9e16bdc9f2e058, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  version: 10
+  version: 11
 --- !u!21 &2100000
 Material:
   serializedVersion: 8
@@ -21,8 +21,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Gradient01
-  m_Shader: {fileID: -6465566751694194690, guid: 2ac96c55b8ddcaf4e917986daf979d03,
-    type: 3}
+  m_Shader: {fileID: -6465566751694194690, guid: 2ac96c55b8ddcaf4e917986daf979d03, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -141,8 +140,7 @@ Material:
     - _WorkflowMode: 1
     - _ZWrite: 1
     m_Colors:
-    - Color_a5f3ef6eb8ea4885ab833590ae7a631a: {r: 0.09019608, g: 0, b: 0.011764706,
-        a: 0.34509805}
+    - Color_a5f3ef6eb8ea4885ab833590ae7a631a: {r: 0.09019608, g: 0, b: 0.011764706, a: 0.34509805}
     - Vector4_1: {r: 2, g: 2, b: 0.05, a: 0.05}
     - Vector4_5b03d98aa37b412aa599fd4ea8d892ed: {r: 1, g: 1, b: 0, a: 0}
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}

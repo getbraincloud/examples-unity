@@ -375,9 +375,12 @@ public static class UserHandler
     /// Google Sign-In Unity Plugin: https://developers.google.com/identity/sign-in/
     public static void AuthenticateGoogleOpenId(bool forceCreate = true, SuccessCallback onSuccess = null, FailureCallback onFailure = null, object cbObject = null)
     {
-#if DEVELOPMENT_BUILD && UNITY_IOS
-        Debug.LogWarning("Development Builds for iOS causes issues with the GoogleSignIn SDK.\n"+
-                         "You may need to disable Development Builds for AuthenticateGoogleOpenId to work.");
+#if UNITY_IOS && !UNITY_EDITOR
+        if (Debug.isDebugBuild)
+        {
+            Debug.LogWarning("Development Builds for iOS causes issues with the GoogleSignIn SDK.\n"+
+                             "You may need to disable Development Builds for AuthenticateGoogleOpenId to work.");
+        }
 #endif
 #if UNITY_ANDROID || UNITY_IOS
         // Adjust the configuration as it relates to your app

@@ -82,7 +82,7 @@ public class DefenderSpawner : MonoBehaviour
                 else
                 {
                     //Get the ID then Add it to the list and troop
-                    troop.EntityID = troop.GetInstanceID();
+                    troop.EntityID = GameManager.Instance.GetNextTroopID();
                     GameManager.Instance.DefenderIDs.Add(troop.EntityID);
                 }
 

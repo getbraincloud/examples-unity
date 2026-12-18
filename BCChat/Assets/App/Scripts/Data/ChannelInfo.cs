@@ -1,8 +1,8 @@
-using BrainCloud.Common;
 using BrainCloud.JsonFx.Json;
 using BrainCloud.JSONHelper;
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 /// <summary>
 /// A basic data struct for chat service's channel information.
@@ -28,7 +28,7 @@ public struct ChannelInfo : IJSON
     [JsonName(PROPERTY_CODE)]  public string code;
     [JsonName(PROPERTY_NAME)]  public string name;
     [JsonName(PROPERTY_DESC)]  public string desc;
-    [JsonName(PROPERTY_STATS)] public Dictionary<string, object> stats;
+    [JsonName(PROPERTY_STATS), SerializeField] public Dictionary<string, object> stats;
 
     public readonly int messageCount
     {

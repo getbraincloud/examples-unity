@@ -3,6 +3,7 @@ using BrainCloud;
 using BrainCloud.Common;
 using TMPro;
 using UnityEngine;
+using Key = UnityEngine.InputSystem.Key;
 using UnityEngine.UI;
 
 namespace BrainCloudUNETExample
@@ -124,13 +125,13 @@ namespace BrainCloudUNETExample
 
         private void Update()
         {
-            if (UsernameBox.isFocused && (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.Return)))
+            if (UsernameBox.isFocused && (GameInput.GetKeyDown(Key.Tab) || GameInput.GetKeyDown(Key.Enter)))
             {
                 UsernameBox.DeactivateInputField();
                 PasswordBox.ActivateInputField();
                 PasswordBox.Select();
             }
-            else if (PasswordBox.isFocused && (Input.GetKeyDown(KeyCode.Tab)))
+            else if (PasswordBox.isFocused && (GameInput.GetKeyDown(Key.Tab)))
             {
                 PasswordBox.DeactivateInputField();
                 UsernameBox.ActivateInputField();

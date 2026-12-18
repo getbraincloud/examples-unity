@@ -86,7 +86,7 @@ public class ToyManager : SingletonBehaviour<ToyManager>
         RectTransformUtility.ScreenPointToLocalPointInRectangle
         (
             _buttonRectTransform,
-            Input.mousePosition,
+            GetPointerPosition(),
             canvas.worldCamera,
             out Vector2 position
         );
@@ -99,12 +99,18 @@ public class ToyManager : SingletonBehaviour<ToyManager>
         RectTransformUtility.ScreenPointToLocalPointInRectangle
         (
             _buttonRectTransform,
-            Input.mousePosition,
+            GetPointerPosition(),
             canvas.worldCamera,
             out Vector2 position
         );
 
         _moveBuddyAnimation.MoveBuddyToPosition(position, callback);
+    }
+
+    private static Vector2 GetPointerPosition()
+    {
+        var pointer = UnityEngine.InputSystem.Pointer.current;
+        return pointer != null ? pointer.position.ReadValue() : Vector2.zero;
     }
 
     public static void ReportBuddyLeveledUp(int levelsGained)

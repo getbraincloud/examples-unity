@@ -53,8 +53,15 @@ namespace Fusion.Addons.Physics {
 
     /// <inheritdoc/>
     protected override bool AutoSyncTransforms {
-      get => UnityEngine.Physics.autoSyncTransforms;
-      set => UnityEngine.Physics.autoSyncTransforms = value;
+#if UNITY_6000_0_OR_NEWER
+      // Unity 6 does not support auto-syncing at all.
+      get => false;
+      set {}
+#else
+    // Legacy support for older Unity versions.
+    get => UnityEngine.Physics.autoSyncTransforms;
+    set => UnityEngine.Physics.autoSyncTransforms = value;
+#endif
     }
 
     /// <inheritdoc/>

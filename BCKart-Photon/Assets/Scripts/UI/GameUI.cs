@@ -194,9 +194,9 @@ public class GameUI : MonoBehaviour
 		}
 		else
 		{
-			SetBoostBar(boostIndex == -1
-				? 0f
-				: KartController.BoostTime / KartController.driftTiers[boostIndex].boostDuration);
+			// Tier 0 means "not boosting" and has a boostDuration of 0; dividing by it produced NaN
+			var boostDuration = boostIndex > 0 ? KartController.driftTiers[boostIndex].boostDuration : 0f;
+			SetBoostBar(boostDuration > 0f ? KartController.BoostTime / boostDuration : 0f);
 		}
 	}
 

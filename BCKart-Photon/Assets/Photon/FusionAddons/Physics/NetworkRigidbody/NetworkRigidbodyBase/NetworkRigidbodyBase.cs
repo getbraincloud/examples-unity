@@ -144,10 +144,7 @@ namespace Fusion.Addons.Physics {
     }
 
     /// <summary>
-    /// Initiate a moving teleport. This method must be in FixedUpdateNetwork() called before
-    /// <see cref="RunnerSimulatePhysics3D"/> and <see cref="RunnerSimulatePhysics2D"/> have simulated physics.
-    /// This teleport is deferred until after physics has simulated, and captures position and rotation values both before and after simulation.
-    /// This allows interpolation leading up to the teleport to have a valid pre-teleport TO target.
+    /// Performs a teleport. This method must be in FixedUpdateNetwork().
     /// </summary>
     public abstract void Teleport(Vector3? position = null, Quaternion? rotation = null);
   }

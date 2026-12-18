@@ -11,6 +11,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TMPro;
 using UnityEngine;
+using Key = UnityEngine.InputSystem.Key;
 using UnityEngine.UI;
 
 namespace BrainCloudUNETExample.Game
@@ -1048,7 +1049,7 @@ namespace BrainCloudUNETExample.Game
         void Update()
         {
             /*
-            if (Input.GetKeyUp(KeyCode.L))
+            if (GameInput.GetKeyUp(Key.L))
             {
                 for (int i = 0; i < BombersNetworkManager.LobbyInfo.Members.Count; ++i)
                 {
@@ -1056,7 +1057,7 @@ namespace BrainCloudUNETExample.Game
                         createOffScreenIndicator(BombersNetworkManager.LobbyInfo.Members[i].PlayerController);
                 }
             }
-            if (Input.GetKeyUp(KeyCode.L))
+            if (GameInput.GetKeyUp(Key.L))
             {
                 foreach (ShipController controller in m_spawnedShips)
                 {
@@ -1093,15 +1094,15 @@ namespace BrainCloudUNETExample.Game
 
                 case eGameState.GAME_STATE_PLAYING_GAME:
 
-                    if (Input.GetKeyDown(KeyCode.Escape))
+                    if (GameInput.GetKeyDown(Key.Escape))
                     {
                         m_showQuitMenu = !m_showQuitMenu;
                     }
-                    if (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyUp(KeyCode.Tab))
+                    if (GameInput.GetKeyDown(Key.Tab) || GameInput.GetKeyUp(Key.Tab))
                     {
                         removeResultsGroupCells();
                     }
-                    m_showScores = Input.GetKey(KeyCode.Tab);
+                    m_showScores = GameInput.GetKey(Key.Tab);
                     m_quitMenu.SetActive(m_showQuitMenu);
 
                     if (!m_once)
@@ -1163,29 +1164,29 @@ namespace BrainCloudUNETExample.Game
 
                 case eGameState.GAME_STATE_SPECTATING:
                     {
-                        if (Input.GetKeyDown(KeyCode.Escape))
+                        if (GameInput.GetKeyDown(Key.Escape))
                         {
                             m_showQuitMenu = !m_showQuitMenu;
                         }
 
-                        if (Input.GetKeyDown(KeyCode.Plus))
+                        if (GameInput.GetKeyDown(Key.Equals) || GameInput.GetKeyDown(Key.NumpadPlus))
                         {
                             incrementSpectatorIndex(1);
                             updateSpectorFocusController();
                         }
 
-                        if (Input.GetKeyDown(KeyCode.Minus))
+                        if (GameInput.GetKeyDown(Key.Minus) || GameInput.GetKeyDown(Key.NumpadMinus))
                         {
                             incrementSpectatorIndex(-1);
                             updateSpectorFocusController();
                         }
 
-                        if (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyUp(KeyCode.Tab))
+                        if (GameInput.GetKeyDown(Key.Tab) || GameInput.GetKeyUp(Key.Tab))
                         {
                             removeResultsGroupCells();
                         }
 
-                        m_showScores = Input.GetKey(KeyCode.Tab);
+                        m_showScores = GameInput.GetKey(Key.Tab);
                         m_quitMenu.SetActive(m_showQuitMenu);
                         if (!m_once)
                         {

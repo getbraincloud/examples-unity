@@ -121,7 +121,7 @@ namespace UnityEngine.UI.Extensions
 
             horizontalSize -= columnSpacing;
 
-            SetLayoutInputForAxis(horizontalSize, horizontalSize, 0, 0);
+            SetLayoutInputForAxis(horizontalSize, LayoutUtility.DefaultMaxSize, horizontalSize, 0, 0);
         }
 
         public override void CalculateLayoutInputVertical()
@@ -183,7 +183,7 @@ namespace UnityEngine.UI.Extensions
             }
 
             totalPreferredHeight = Mathf.Max(totalMinHeight, totalPreferredHeight);
-            SetLayoutInputForAxis(totalMinHeight, totalPreferredHeight, 1, 1);
+            SetLayoutInputForAxis(totalMinHeight, LayoutUtility.DefaultMaxSize, totalPreferredHeight, 1, 1);
         }
 
         public override void SetLayoutHorizontal()

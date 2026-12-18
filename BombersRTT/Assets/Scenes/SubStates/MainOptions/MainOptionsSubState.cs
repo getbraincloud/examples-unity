@@ -1,5 +1,6 @@
 ﻿using Gameframework;
 using UnityEngine;
+using Key = UnityEngine.InputSystem.Key;
 using UnityEngine.UI;
 using BrainCloud;
 using BrainCloud.JsonFx.Json;
@@ -67,20 +68,20 @@ namespace BrainCloudUNETExample
 #if UNITY_WEBGL || UNITY_STANDALONE
         private void OnEndEditHelper()
         {
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+            if (GameInput.GetKeyDown(Key.Enter) || GameInput.GetKeyDown(Key.NumpadEnter))
                 OnConfirmEmailAddress();
         }
 #endif
 
         protected void Update()
         {
-            if (m_bPlayEffectOnTouchUp && Input.GetMouseButtonUp(0))
+            if (m_bPlayEffectOnTouchUp && GameInput.GetPointerUp())
             {
                 playClickEffect();
                 m_bPlayEffectOnTouchUp = false;
             }
 
-            if (emailInputField.isFocused && (Input.GetKeyDown(KeyCode.Tab)))
+            if (emailInputField.isFocused && (GameInput.GetKeyDown(Key.Tab)))
             {
                 OnConfirmEmailAddress();
             }

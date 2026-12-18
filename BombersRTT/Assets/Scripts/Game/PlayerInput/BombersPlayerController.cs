@@ -281,7 +281,7 @@ namespace BrainCloudUNETExample.Game
             if (!m_playerPlane.IsServerBot && IsLocalPlayer && !m_gMan.IsQuitMenuVisible && !m_gMan.IsResultsMenuVisible)
             {
 #if !(UNITY_IOS || UNITY_ANDROID)
-                if (Input.GetAxis("Horizontal") > 0 && !m_isTurningLeft)
+                if (GameInput.Turn > 0 && !m_isTurningLeft)
                 {
                     m_isTurningRight = true;
                 }
@@ -290,7 +290,7 @@ namespace BrainCloudUNETExample.Game
                     m_isTurningRight = false;
                 }
 
-                if (Input.GetAxis("Horizontal") < 0 && !m_isTurningRight)
+                if (GameInput.Turn < 0 && !m_isTurningRight)
                 {
                     m_isTurningLeft = true;
                 }
@@ -299,7 +299,7 @@ namespace BrainCloudUNETExample.Game
                     m_isTurningLeft = false;
                 }
 
-                if (Input.GetAxis("Vertical") > 0)
+                if (GameInput.IsAccelerating)
                 {
                     m_isAccelerating = true;
                 }
@@ -308,12 +308,12 @@ namespace BrainCloudUNETExample.Game
                     m_isAccelerating = false;
                 }
 
-                if (Input.GetButton("Fire1") || Input.GetAxisRaw("Fire1-XB1") > 0)
+                if (GameInput.IsFiring)
                 {
                     WeaponController.FireWeapon(m_isAccelerating);
                 }
 
-                if (Input.GetButtonDown("Fire2"))
+                if (GameInput.DropBombPressed)
                 {
                     WeaponController.DropBomb();
                 }

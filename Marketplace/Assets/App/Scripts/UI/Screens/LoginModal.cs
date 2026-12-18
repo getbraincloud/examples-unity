@@ -111,13 +111,16 @@ public class LoginModal : MonoBehaviour
 
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Tab) && Input.GetKey(KeyCode.LeftShift))
+        var keyboard = UnityEngine.InputSystem.Keyboard.current;
+        if (keyboard == null) return;
+
+        if (keyboard.tabKey.wasPressedThisFrame && keyboard.leftShiftKey.isPressed)
         {
             InputSelected--;
             if (InputSelected < 0) InputSelected = 0;
             SelectInputField();
         }
-        else if (Input.GetKeyDown(KeyCode.Tab))
+        else if (keyboard.tabKey.wasPressedThisFrame)
         {
             InputSelected++;
             if (InputSelected > 1) InputSelected = 0;

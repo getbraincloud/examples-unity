@@ -165,7 +165,7 @@ If everything is configured properly (importantly, the **SKU** from the Meta Hor
 
 - Currently brainCloud **_ONLY_** supports Meta Horizon Store Monetization on Meta Horizion Store apps, NOT Rift apps. While you can still make use of Meta Horizon Add-ons for Rift apps you will have to come up with a client-side mechanism to track & award Add-on purchases for Rift apps.
 
-- By default, the brainCloud [VerifyPurchase](https://docs.braincloudservers.com/api/capi/appstore/verifypurchase) call will consume any `metaHorizon` **Consumables**. This can be changed to have the app itself consume after the VerifyPurchase call. You can set the [const bool CONSUME_ON_BRAINCLOUD_VERIFY](./Assets/App/Scripts/PurchaseHandler.cs#L12) in PurchaseHandler.cs to change this behaviour.
+- By default, the brainCloud [VerifyPurchase](https://docs.braincloudservers.com/api/capi/appstore/verifypurchase) call will consume any `metaHorizon` **Consumables**. This can be changed to have the app itself consume after the VerifyPurchase call. You can set the [const bool Option_ConsumeOnBrainCloudVerify](./Assets/App/Scripts/PurchaseHandler.cs#L23) in the editor on the `PurchaseHandler` component to change this behaviour.
 
 - The Json for the `metaHorizon` store doesn't need the `consumeOnVerify` boolean as it is an optional parameter. It is included in this example just to keep you aware of how consumables function in the brainCloud VerifyPurchase call.
 

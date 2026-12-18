@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using BrainCloud.UnityWebSocketsForWebGL.WebSocketSharp;
 using UnityEngine.EventSystems;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using TMPro;
 
@@ -156,7 +157,7 @@ public class MenuManager : MonoBehaviour
     private void Update()
     {
         //This behavior is just to jump from one input field to another while in menu.
-        if (Input.GetKeyDown(KeyCode.Tab))
+        if (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame)
         {
             Selectable next = _eventSystem.currentSelectedGameObject.GetComponent<Selectable>().FindSelectableOnDown();
          

@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Key = UnityEngine.InputSystem.Key;
 using UnityEngine.UI;
 using TMPro;
 
@@ -57,14 +58,14 @@ namespace BrainCloudUNETExample
 #if UNITY_WEBGL || UNITY_STANDALONE
         private void OnEndEditHelper()
         {
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+            if (GameInput.GetKeyDown(Key.Enter) || GameInput.GetKeyDown(Key.NumpadEnter))
                 SearchButton();
         }
 
         private void Update()
         {
             if (searchInputField.isFocused &&
-               (Input.GetKeyDown(KeyCode.Tab)))
+               (GameInput.GetKeyDown(Key.Tab)))
             {
                 SearchButton();
             }

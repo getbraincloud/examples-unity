@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using Key = UnityEngine.InputSystem.Key;
 namespace Gameframework
 {
     public class DeviceOverlay : BaseBehaviour
@@ -20,17 +21,17 @@ namespace Gameframework
 #if UNITY_EDITOR
         void Update()
         {
-            if (Input.GetKeyUp("x"))
+            if (GameInput.GetKeyUp(Key.X))
             {
                 IphoneXFrame.SetActive(!IphoneXFrame.activeInHierarchy);
             }
 
-            if (Input.GetKeyUp("s"))
+            if (GameInput.GetKeyUp(Key.S))
             {
                 SafeArea.SetActive(!SafeArea.activeInHierarchy);
             }
 
-            if (Input.GetKeyUp("r"))
+            if (GameInput.GetKeyUp(Key.R))
             {
                 SafeArea.transform.SetParent(null);                     // remove safe area
                 IphoneXFrame.transform.Rotate(0, 180, 0);               // rotate it 

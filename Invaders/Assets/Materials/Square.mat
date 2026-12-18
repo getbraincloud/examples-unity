@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d0353a89b1f911e48b9e16bdc9f2e058, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  version: 10
+  version: 11
 --- !u!21 &2100000
 Material:
   serializedVersion: 8
@@ -21,8 +21,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Square
-  m_Shader: {fileID: -6465566751694194690, guid: 5c4d7ce8ac308f047a3182aba595f663,
-    type: 3}
+  m_Shader: {fileID: -6465566751694194690, guid: 5c4d7ce8ac308f047a3182aba595f663, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -163,6 +162,7 @@ Material:
     - _QueueControl: 0
     - _QueueOffset: 0
     - _ReceiveShadows: 1
+    - _ScreenSpaceReflectionsContributeTransparent: 1
     - _Smoothness: 0.5
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
@@ -174,6 +174,7 @@ Material:
     - _VoronoiCellDensity: 1
     - _VoronoiPanning: 2
     - _WorkflowMode: 1
+    - _WritesColor: 1
     - _ZWrite: 1
     m_Colors:
     - Color_0919d98b1d58413fb12ad3109e93aac3: {r: 0.08750001, g: 0, b: 0.105, a: 1}

@@ -10,6 +10,7 @@ public class LoginHandler : MonoBehaviour
 {
     public static string MetaUserID { get; private set; }
 
+    [Header("Main")]
     [SerializeField] private CanvasGroup MainCanvas = null;
     [SerializeField] private TMP_Text ErrorMessage = null;
 
@@ -18,7 +19,7 @@ public class LoginHandler : MonoBehaviour
     [SerializeField] private TMP_Text VersionLabel = null;
     [SerializeField] private Button LogInButton = null;
 
-    [Header("Log In Content")]
+    [Header("Info Content")]
     [SerializeField] private GameObject InfoContent = null;
     [SerializeField] private TMP_Text AppIDLabel = null;
     [SerializeField] private TMP_Text ProfileIDLabel = null;
@@ -109,7 +110,7 @@ public class LoginHandler : MonoBehaviour
 
         // Next we get the user's ID...
         bool isSuccess = false;
-        string userID = string.Empty;
+        ulong userID = 0;
 
         Users.GetLoggedInUser().OnComplete((msg) =>
         {
@@ -126,14 +127,14 @@ public class LoginHandler : MonoBehaviour
             {
                 Debug.Log($"User ID: {msg.Data.ID}");
 
-                userID = msg.Data.ID.ToString();
+                userID = msg.Data.ID;
                 isSuccess = true;
             }
         });
 
         yield return new WaitUntil(() => isSuccess);
 
-        // And nonce from the user proof
+        // And get the nonce from the user proof
         isSuccess = false;
         string nonce = string.Empty;
 
@@ -156,7 +157,7 @@ public class LoginHandler : MonoBehaviour
         yield return new WaitUntil(() => isSuccess);
 
         // Then we authenticate with the ID and nonce
-        BC.AuthenticateOculus(userID,
+        BC.AuthenticateOculus(userID.ToString(),
                               nonce,
                               true,
                               OnAuthenticateSuccess,
@@ -170,7 +171,7 @@ public class LoginHandler : MonoBehaviour
         yield return new WaitForFixedUpdate();
 
         // We'll store the User ID here for verifying purchases
-        MetaUserID = userID;
+        MetaUserID = userID.ToString(); // Note: Even if Option_LogInViaOrgScopedID is true, only the app's User ID can be used to validate purchases
 
         // Finally let's update the info after authentication
         AppIDLabel.text = $"BC App: {BC.Client.AppId}";
@@ -181,7 +182,7 @@ public class LoginHandler : MonoBehaviour
         InfoContent.SetActive(true);
 
         // Enable purchasing canvas
-        if (FindFirstObjectByType<PurchaseHandler>() is var ph && ph != null)
+        if (FindAnyObjectByType<PurchaseHandler>() is var ph && ph != null)
         {
             ph.enabled = true;
         }

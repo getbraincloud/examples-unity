@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using System.Collections.Generic;
@@ -59,8 +60,13 @@ public class ColorSelector : MonoBehaviour
 
     void Update()
     {
-        if((Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2)) &&
-            !ClickingSelfOrChild())
+        // Left click/tap through Pointer (mouse, pen or touch); right and middle only exist on a mouse
+        Pointer pointer = Pointer.current;
+        Mouse mouse = Mouse.current;
+        bool clicked = (pointer != null && pointer.press.wasPressedThisFrame) ||
+                       (mouse != null && (mouse.rightButton.wasPressedThisFrame || mouse.middleButton.wasPressedThisFrame));
+
+        if (clicked && !ClickingSelfOrChild())
         {
             // If clicked on this selector or its children
             HideColorSelector();
@@ -70,9 +76,11 @@ public class ColorSelector : MonoBehaviour
     
     public bool ClickingSelfOrChild()
     {
+        Vector2 pointerPosition = Pointer.current != null ? Pointer.current.position.ReadValue() : Vector2.zero;
+
         PointerEventData pointerData = new PointerEventData(EventSystem.current)
         {
-            position = Input.mousePosition
+            position = pointerPosition
         };
 
         // .Check if its in any of the color buttons
@@ -80,7 +88,7 @@ public class ColorSelector : MonoBehaviour
         {
             RectTransform rectTransform = button.transform as RectTransform;
         
-            if (rectTransform != null && RectTransformUtility.RectangleContainsScreenPoint(rectTransform, Input.mousePosition, null))
+            if (rectTransform != null && RectTransformUtility.RectangleContainsScreenPoint(rectTransform, pointerPosition, null))
             {
                 OnColorSelected(button.GetComponent<Image>().color);
                 return true;
@@ -101,7 +109,7 @@ public class ColorSelector : MonoBehaviour
 
         // Fallback: check if mouse is within this selector's rect (handles masked/clipped UI)
         RectTransform rectTransformMain = transform as RectTransform;
-        if (rectTransformMain != null && RectTransformUtility.RectangleContainsScreenPoint(rectTransformMain, Input.mousePosition, null))
+        if (rectTransformMain != null && RectTransformUtility.RectangleContainsScreenPoint(rectTransformMain, pointerPosition, null))
         {
             return true;
         }

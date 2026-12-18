@@ -22,7 +22,7 @@ public class FlowLayoutGroup : LayoutGroup
         }
 
         float width = padding.horizontal + widest;
-        SetLayoutInputForAxis(width, width, -1, 0);
+        SetLayoutInputForAxis(width, LayoutUtility.DefaultMaxSize, width, -1, 0);
     }
 
     public override void CalculateLayoutInputVertical()
@@ -35,7 +35,7 @@ public class FlowLayoutGroup : LayoutGroup
             total += h;
         }
 
-        SetLayoutInputForAxis(total, total, -1, 1);
+        SetLayoutInputForAxis(total, LayoutUtility.DefaultMaxSize, total, -1, 1);
     }
 
     public override void SetLayoutHorizontal() { } // Positions depend on wrapping, which depends on the final width, so everything is placed in SetLayoutVertical

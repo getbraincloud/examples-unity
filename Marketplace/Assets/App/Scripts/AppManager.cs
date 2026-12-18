@@ -68,32 +68,6 @@ public class AppManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
     }
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        
-    }
-
-    void Update()
-    {
-        if (Input.GetMouseButtonDown(0))
-        {
-            var results = new List<RaycastResult>();
-            var pointerData = new PointerEventData(EventSystem.current) { position = Input.mousePosition };
-            EventSystem.current.RaycastAll(pointerData, results);
-
-            if (results.Count == 0)
-            {
-                Debug.Log("[ClickDebug] Click hit no UI elements");
-            }
-            else
-            {
-                for (int i = 0; i < results.Count; i++)
-                    Debug.Log($"[ClickDebug] Hit[{i}]: '{results[i].gameObject.name}' depth={results[i].depth} sortOrder={results[i].sortingOrder}");
-            }
-        }
-    }
-
     public void ProcessUserData(string jsonResponse, Action OnComplete, string loginUsername = null)
     {
         if(userData == null)

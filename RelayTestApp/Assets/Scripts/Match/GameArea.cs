@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using Cursor = UnityEngine.Cursor;
 
 /// <summary>
@@ -76,12 +77,22 @@ public class GameArea : MonoBehaviour
 
             SendMousePosition();
 
-            if (Input.GetMouseButtonDown(0))
+            // Left uses Pointer (mouse, pen or touch); right and middle only exist on a mouse
+            Pointer pointer = Pointer.current;
+            Mouse mouse = Mouse.current;
+            bool leftDown = pointer != null && pointer.press.wasPressedThisFrame;
+            bool leftHeld = pointer != null && pointer.press.isPressed;
+            bool rightDown = mouse != null && mouse.rightButton.wasPressedThisFrame;
+            bool rightHeld = mouse != null && mouse.rightButton.isPressed;
+            bool middleDown = mouse != null && mouse.middleButton.wasPressedThisFrame;
+            bool middleHeld = mouse != null && mouse.middleButton.isPressed;
+
+            if (leftDown)
             {
                 _leftHoldTimer = 0f;
                 EmitLeftSplatter();
             }
-            else if (Input.GetMouseButton(0))
+            else if (leftHeld)
             {
                 _leftHoldTimer += Time.deltaTime;
                 if (_leftHoldTimer >= HOLD_REPEAT_INTERVAL)
@@ -90,12 +101,12 @@ public class GameArea : MonoBehaviour
                     EmitLeftSplatter();
                 }
             }
-            else if (Input.GetMouseButtonDown(1) && _currentGameMode == GameMode.Team)
+            else if (rightDown && _currentGameMode == GameMode.Team)
             {
                 _rightHoldTimer = 0f;
                 EmitTeamSplatter();
             }
-            else if (Input.GetMouseButton(1) && _currentGameMode == GameMode.Team)
+            else if (rightHeld && _currentGameMode == GameMode.Team)
             {
                 _rightHoldTimer += Time.deltaTime;
                 if (_rightHoldTimer >= HOLD_REPEAT_INTERVAL)
@@ -104,12 +115,12 @@ public class GameArea : MonoBehaviour
                     EmitTeamSplatter();
                 }
             }
-            else if (Input.GetMouseButtonDown(2) && _currentGameMode == GameMode.Team)
+            else if (middleDown && _currentGameMode == GameMode.Team)
             {
                 _middleHoldTimer = 0f;
                 EmitOpponentSplatter();
             }
-            else if (Input.GetMouseButton(2) && _currentGameMode == GameMode.Team)
+            else if (middleHeld && _currentGameMode == GameMode.Team)
             {
                 _middleHoldTimer += Time.deltaTime;
                 if (_middleHoldTimer >= HOLD_REPEAT_INTERVAL)
@@ -175,12 +186,16 @@ public class GameArea : MonoBehaviour
         BrainCloudManager.Instance.SendSplatterToOpponents(_newPosition, angle);
     }
 
+    // Screen position of the mouse, pen or touch; zero if there's no pointer device.
+    protected static Vector2 PointerPosition => Pointer.current != null ? Pointer.current.position.ReadValue() : Vector2.zero;
+
     protected void SendMousePosition()
     {
-        LocalCursorRectTransform.position = Input.mousePosition;
+        Vector2 pointerPosition = PointerPosition;
+        LocalCursorRectTransform.position = pointerPosition;
 
         if (RectTransformUtility.ScreenPointToWorldPointInRectangle(_gameAreaTransform,
-            Input.mousePosition, null, out Vector3 worldPoint))
+            pointerPosition, null, out Vector3 worldPoint))
         {
             var normalizedPosition = WorldPointToBoardFraction(worldPoint);
             _newPosition = normalizedPosition;
@@ -423,7 +438,7 @@ public class GameArea : MonoBehaviour
     protected static List<RaycastResult> GetEventSystemRaycastResults()
     {
         PointerEventData eventData = new PointerEventData(EventSystem.current);
-        eventData.position = Input.mousePosition;
+        eventData.position = PointerPosition;
         List<RaycastResult> raysastResults = new List<RaycastResult>();
         EventSystem.current.RaycastAll(eventData, raysastResults);
         return raysastResults;
