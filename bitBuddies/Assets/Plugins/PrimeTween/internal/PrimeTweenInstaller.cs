@@ -236,7 +236,7 @@ DefaultImporter:
             };
         }
 
-        internal const string version = "1.4.12";
+        internal const string version = "1.5.3";
     }
 
     internal static class FixedUpdateParameterMigration {
@@ -424,6 +424,9 @@ DefaultImporter:
         }
     }
 
+    #if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal static class InsertCallbackBug {
         internal const string moreInfoUrl = "https://github.com/KyryloKuzyk/PrimeTween/discussions/112";
         internal const string showInsertCallbackBugUi = "PrimeTween.showInsertCallbackBugUi";
@@ -461,7 +464,7 @@ DefaultImporter:
             string methodAssemblyName = methodsWithBug[0].Module.Assembly.FullName;
             const BindingFlags findAll = BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
             int numPotentialIssues =
-                #if UNITY_6000_7_OR_NEWER
+                #if UNITY_6000_5_OR_NEWER
                 UnityEngine.Assemblies.CurrentAssemblies.GetLoadedAssemblies()
                 #else
                 AppDomain.CurrentDomain.GetAssemblies()

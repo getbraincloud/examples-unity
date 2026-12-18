@@ -48,8 +48,11 @@ public class GameManager : SingletonBehaviour<GameManager>
 
     private void Update()
     {
+        var keyboard = UnityEngine.InputSystem.Keyboard.current;
+        if (keyboard == null) return;
+
         // Quit app
-        if (Input.GetKeyDown(KeyCode.Escape) &&
+        if (keyboard.escapeKey.wasPressedThisFrame &&
             !BrainCloudManager.Instance.IsProcessingRequest &&
             FindFirstObjectByType<PopUpUI>() == null &&
             FindFirstObjectByType<LoadingScreen>() == null)
@@ -61,7 +64,7 @@ public class GameManager : SingletonBehaviour<GameManager>
         }
 
         // Clear app data
-        if (Input.GetKey(KeyCode.F12))
+        if (keyboard.f12Key.isPressed)
         {
             resetTime += Time.deltaTime;
             if (resetTime >= 3.0f)
