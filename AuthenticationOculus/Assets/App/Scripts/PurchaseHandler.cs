@@ -9,12 +9,20 @@ using UnityEngine;
 
 public class PurchaseHandler : MonoBehaviour
 {
-    private const bool CONSUME_ON_BRAINCLOUD_VERIFY = true;
-
     private const string INFO_LOG_INTO_BC = "Log In to\nbrainCloud\nto start IAP";
     private const string INFO_LOADING_PURCHASING = "Loading IAP\nPurchasing...";
     private const string INFO_IAP_AVAILABILITY = "IAP is only available on\nQuest Devices";
 
+    [Header("Options")]
+    [SerializeField, Tooltip("This will set the 'consumeOnVerify' JSON property to 'true' on the 'receiptData'.\n\n" +
+                             "When 'true', the server will consume 'CONSUMABLE' entitlements. " +
+                             "When 'false', the app must consume 'CONSUMABLE' entitlements.\n\n" +
+                             "Note that if 'consumeOnVerify' is not a part of the 'receiptData', " +
+                             "the default server behaviour is to consume on the server.\n\n" +
+                             "Default & Recommended: <b>true</b>")]
+    private bool Option_ConsumeOnBrainCloudVerify = true;
+
+    [Header("Main")]
     [SerializeField] private CanvasGroup MainCanvas = null;
     [SerializeField] private TMP_Text ErrorMessage = null;
     [SerializeField] private GameObject WaitContent = null;
@@ -354,10 +362,10 @@ public class PurchaseHandler : MonoBehaviour
                                 cachedPurchases.Add(item.Product,
                                                     JsonWriter.Serialize(new Dictionary<string, object>
                                                     {
-                                                        { "userId",          LoginHandler.MetaUserID      },
-                                                        { "sku",             purchase.Sku                 },
-                                                        { "transactionId",   purchase.ID                  },
-                                                        { "consumeOnVerify", CONSUME_ON_BRAINCLOUD_VERIFY }
+                                                        { "userId",          LoginHandler.MetaUserID          },
+                                                        { "sku",             purchase.Sku                     },
+                                                        { "transactionId",   purchase.ID                      },
+                                                        { "consumeOnVerify", Option_ConsumeOnBrainCloudVerify }
                                                     }));
                             }
 
@@ -632,10 +640,10 @@ public class PurchaseHandler : MonoBehaviour
         {
             /*
              * brainCloud will consume CONSUMABLEs if
-             * CONSUME_ON_BRAINCLOUD_VERIFY is set to true;
+             * Option_ConsumeOnBrainCloudVerify is set to true;
              * if set to false we will do it here
             */
-            if (!CONSUME_ON_BRAINCLOUD_VERIFY &&
+            if (!Option_ConsumeOnBrainCloudVerify &&
                 iap.IAPProductType == ProductType.CONSUMABLE)
             {
                 IAP.ConsumePurchase(iap.IAPSku);
