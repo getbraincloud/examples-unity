@@ -340,7 +340,7 @@ public class PurchaseHandler : MonoBehaviour
                                      $"ID: {purchase.ID}\n" +     // Required for AppStore.VerifyPurchase
                                      $"ReportingId: {purchase.ReportingId}\n" +
                                      $"GrantTime: {(ulong)BrainCloud.TimeUtil.UTCDateTimeToUTCMillis(purchase.GrantTime)}\n" +
-                                     $"ExpirationTime: {(ulong)BrainCloud.TimeUtil.UTCDateTimeToUTCMillis(purchase.ExpirationTime)}\n" +
+                                     $"ExpirationTime: {(ulong)BrainCloud.TimeUtil.UTCDateTimeToUTCMillis(purchase.ExpirationTime.Value)}\n" +
                                      $"DeveloperPayload:\n{purchase.DeveloperPayload}");
 
                             if (UserPurchasesContainsDurable(purchase.Sku) ||
@@ -520,7 +520,7 @@ public class PurchaseHandler : MonoBehaviour
                          $"ID: {purchase.ID}\n" +     // Required for AppStore.VerifyPurchase
                          $"ReportingId: {purchase.ReportingId}\n" +
                          $"GrantTime: {(ulong)BrainCloud.TimeUtil.UTCDateTimeToUTCMillis(purchase.GrantTime)}\n" +
-                         $"ExpirationTime: {(ulong)BrainCloud.TimeUtil.UTCDateTimeToUTCMillis(purchase.ExpirationTime)}\n" +
+                         $"ExpirationTime: {(ulong)BrainCloud.TimeUtil.UTCDateTimeToUTCMillis(purchase.ExpirationTime.Value)}\n" +
                          $"DeveloperPayload:\n{purchase.DeveloperPayload}");
 
                 isSuccess = true;
