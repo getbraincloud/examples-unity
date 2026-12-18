@@ -13443,7 +13443,6 @@ namespace Fusion.Editor {
   using static ReflectionUtils;
 
   partial class UnityInternal {
-    [UnityEditor.InitializeOnLoad]
     public static class Event {
       static readonly StaticAccessor<UnityEngine.Event> s_Current_ = typeof(UnityEngine.Event).CreateStaticFieldAccessor<UnityEngine.Event>(nameof(s_Current));
       public static UnityEngine.Event s_Current => s_Current_.GetValue();

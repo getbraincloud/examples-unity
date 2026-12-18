@@ -2,7 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.Rendering.PostProcessing;
+using UnityEngine.Rendering.Universal;
 
 public class GraphicsSettingsUI : MonoBehaviour
 {
@@ -34,9 +34,9 @@ public class GraphicsSettingsUI : MonoBehaviour
     }
     public void TogglePostProcessing()
     {
-        if (Camera.main.TryGetComponent(out PostProcessLayer ppl))
+        if (Camera.main != null)
         {
-            ppl.enabled = postprocessingToggle.isOn;
+            Camera.main.GetUniversalAdditionalCameraData().renderPostProcessing = postprocessingToggle.isOn;
         }
     }
 }

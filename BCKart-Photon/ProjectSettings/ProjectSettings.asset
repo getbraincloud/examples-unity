@@ -198,7 +198,9 @@ PlayerSettings:
   androidMaxAspectRatio: 2.1
   androidMinAspectRatio: 1
   applicationIdentifier:
+    Android: com.PhotonEngine.FusionKartsSample
     Standalone: com.Photon-Engine.Fusion-Karts-Sample
+    iPhone: com.Photon-Engine.Fusion-Karts-Sample
   buildNumber:
     Standalone: 0
     VisionOS: 0
@@ -581,7 +583,16 @@ PlayerSettings:
   m_BuildTargetGroupLightmapSettings: []
   m_BuildTargetGroupLoadStoreDebugModeSettings: []
   m_BuildTargetNormalMapEncoding: []
-  m_BuildTargetDefaultTextureCompressionFormat: []
+  m_BuildTargetDefaultTextureCompressionFormat:
+  - serializedVersion: 3
+    m_BuildTarget: Android
+    m_Formats: 01000000i
+  - serializedVersion: 3
+    m_BuildTarget: iOS
+    m_Formats: 03000000i
+  - serializedVersion: 3
+    m_BuildTarget: WebGL
+    m_Formats: 05000000i
   playModeTestRunnerEnabled: 0
   runPlayModeTestAsEditModeTest: 0
   actionOnDotNetUnhandledException: 1
@@ -854,7 +865,7 @@ PlayerSettings:
   webWasm2023: 0
   webEnableSubmoduleStrippingCompatibility: 0
   scriptingDefineSymbols:
-    Android: UNITY_POST_PROCESSING_STACK_V2;FUSION_LOGLEVEL_DEBUG
+    Android: FUSION_LOGLEVEL_DEBUG;UNITY_POST_PROCESSING_STACK_V2
     EmbeddedLinux: UNITY_POST_PROCESSING_STACK_V2;FUSION_LOGLEVEL_DEBUG
     GameCoreScarlett: FUSION_LOGLEVEL_DEBUG;UNITY_POST_PROCESSING_STACK_V2
     GameCoreXboxOne: UNITY_POST_PROCESSING_STACK_V2;FUSION_LOGLEVEL_DEBUG
@@ -867,9 +878,9 @@ PlayerSettings:
     PS5: UNITY_POST_PROCESSING_STACK_V2;FUSION_LOGLEVEL_DEBUG
     QNX: UNITY_POST_PROCESSING_STACK_V2
     Stadia: UNITY_POST_PROCESSING_STACK_V2;FUSION_LOGLEVEL_DEBUG
-    Standalone: UNITY_POST_PROCESSING_STACK_V2;FUSION_WEAVER;FUSION2;FUSION_LOGLEVEL_DEBUG;FUSION_2;FUSION_2_0;FUSION_2_0_13;FUSION_2_OR_NEWER;FUSION_2_0_OR_NEWER
+    Standalone: FUSION_WEAVER;FUSION2;FUSION_LOGLEVEL_DEBUG;FUSION_2;FUSION_2_0;FUSION_2_0_13;FUSION_2_OR_NEWER;FUSION_2_0_OR_NEWER;UNITY_POST_PROCESSING_STACK_V2
     VisionOS: UNITY_POST_PROCESSING_STACK_V2
-    WebGL: UNITY_POST_PROCESSING_STACK_V2;FUSION_WEAVER;FUSION2;FUSION_LOGLEVEL_DEBUG
+    WebGL: FUSION_WEAVER;FUSION2;FUSION_LOGLEVEL_DEBUG;UNITY_POST_PROCESSING_STACK_V2
     Windows Store Apps: UNITY_POST_PROCESSING_STACK_V2;FUSION_LOGLEVEL_DEBUG
     XboxOne: UNITY_POST_PROCESSING_STACK_V2;FUSION_LOGLEVEL_DEBUG
     iPhone: FUSION_LOGLEVEL_DEBUG
